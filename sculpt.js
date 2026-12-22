@@ -1,0 +1,92 @@
+/* SCULPTING: melts simple shapes together into ONE smooth skin, like soft clay.
+   Used for the big hands, every pet and every monster, so nothing looks like it is glued from little pieces.
+   sculpt(list, { cell, k }) -> geometry.  cell = how fine, k = how softly the shapes melt together.
+   A shape is { kind, col, m (Matrix4), s: [x, y, z] } like Mesher.add makes them, or { kind: 'limb', a, b, r, q, col } for a rounded arm from a to b. */
+(function () {
+  'use strict';
+  const SOLID = { round: 1, soft: 1, pea: 1, ball: 1, rock: 1, box: 1, tube: 1, cup: 1, cone: 1, wedge: 1, ring: 1, hoop: 1 };
+  const hyp = Math.sqrt, abs = Math.abs, max = Math.max, min = Math.min;
+  // distance from a point (already turned into the shape's own space) to every kind of shape
+  const DIST = {
+    round(x, y, z, a, b, c) { const X = x / a, Y = y / b, Z = z / c, k = hyp(X * X + Y * Y + Z * Z), X2 = X / a, Y2 = Y / b, Z2 = Z / c, g = hyp(X2 * X2 + Y2 * Y2 + Z2 * Z2); return g < 1e-9 ? -min(a, b, c) : k * (k - 1) / g; },
+    box(x, y, z, a, b, c, r) { const X = abs(x) - a / 2 + r, Y = abs(y) - b / 2 + r, Z = abs(z) - c / 2 + r, u = max(X, 0), v = max(Y, 0), w = max(Z, 0); return hyp(u * u + v * v + w * w) + min(max(X, Y, Z), 0) - r; },
+    tube(x, y, z, a, b, c, r) { const X = x / a, Z = z / c, q = hyp(X * X + Z * Z), m = q < 1e-6 ? min(a, c) : hyp(x * x + z * z) / q, R = (q - 1) * m + r, Y = abs(y) - b / 2 + r, u = max(R, 0), v = max(Y, 0); return hyp(u * u + v * v) + min(max(R, Y), 0) - r; },
+    cup(x, y, z, a, b, c, r) { const f = .9 + .1 * max(-1, min(1, y / b * 2)); return DIST.tube(x, y, z, a * f, b, c * f, r); },
+    cone(x, y, z, a, b, c, r) { const X = x / a, Z = z / c, q = hyp(X * X + Z * Z), m = q < 1e-6 ? min(a, c) : hyp(x * x + z * z) / q, t = (.5 - y / b), cs = b / hyp(b * b + m * m), R = (q - t) * m * cs + r * .7, Y = -y - b / 2 + r, u = max(R, 0), v = max(Y, 0); return hyp(u * u + v * v) + min(max(R, Y), 0) - r; },
+    wedge(x, y, z, a, b, c, r) { let q = -1e9; for (let i = 0; i < 3; i++) { const t = i * 2.0943951 + 1.0471976, nx = Math.sin(t) / a, nz = Math.cos(t) / c, l = hyp(nx * nx + nz * nz); q = max(q, (x * nx + z * nz - .5) / l); } const R = q + r, Y = abs(y) - b / 2 + r, u = max(R, 0), v = max(Y, 0); return hyp(u * u + v * v) + min(max(R, Y), 0) - r; },
+    ring(x, y, z, a, b, c) { return torus(x, y, z, a, b, c, .42); }, hoop(x, y, z, a, b, c) { return torus(x, y, z, a, b, c, .12); }
+  };
+  function torus(x, y, z, a, b, c, t) { const X = x / a, Y = y / b, l = hyp(X * X + Y * Y), m = l < 1e-6 ? a : hyp(x * x + y * y) / l, u = (l - 1) * m, ru = t * min(a, b), rz = t * c, U = u / ru, Z = z / rz, k = hyp(U * U + Z * Z), g = hyp(U * U / ru / ru + Z * Z / rz / rz); return g < 1e-9 ? -min(ru, rz) : k * (k - 1) / g; }
+  DIST.soft = DIST.pea = DIST.ball = DIST.rock = DIST.round;
+  // the thinnest half of a shape. Tiny things stay sharp little details and are not melted
+  const thin = (o) => { const [a, b, c] = o.s; return o.kind === 'box' ? min(a, b, c) / 2 : o.kind === 'tube' || o.kind === 'cup' || o.kind === 'cone' ? min(a, b / 2, c) : o.kind === 'wedge' ? min(a * .5, b / 2, c * .5) : o.kind === 'ring' ? .42 * min(a, b, c) : o.kind === 'hoop' ? .12 * min(a, b, c) : min(a, b, c); };
+  window.canSculpt = (o, cell) => !!SOLID[o.kind] && thin(o) >= cell * 1.35;
+
+  window.sculpt = function (list, opt) {
+    const cell = opt.cell, K = opt.k, shapes = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], col = new THREE.Color();
+    for (const o of list) {
+      const s = { w: o.w, part: o.part || 0, limb: o.kind === 'limb', soft: o.soft === undefined ? K : o.soft }; col.set(o.col); s.r = col.r; s.g = col.g; s.b = col.b;
+      if (s.limb) { const [ax, ay, az] = o.a, [bx, by, bz] = o.b; Object.assign(s, { ax, ay, az, dx: bx - ax, dy: by - ay, dz: bz - az, r1: o.r, r2: o.q === undefined ? o.r : o.q }); s.l2 = s.dx * s.dx + s.dy * s.dy + s.dz * s.dz || 1e-9; s.cx = (ax + bx) / 2; s.cy = (ay + by) / 2; s.cz = (az + bz) / 2; s.R = hyp(s.l2) / 2 + max(s.r1, s.r2); }
+      else { const e = new THREE.Matrix4().copy(o.m).invert().elements, w = o.m.elements, [a, b, c] = o.s; s.f = DIST[o.kind]; s.e = e; s.a = a; s.b_ = b; s.c = c; s.cx = w[12]; s.cy = w[13]; s.cz = w[14]; const h = o.kind === 'box' ? hyp(a * a + b * b + c * c) / 2 : /tube|cup|cone|wedge/.test(o.kind) ? hyp(max(a, c) ** 2 + b * b / 4) : o.kind === 'ring' ? 1.42 * max(a, b) : o.kind === 'hoop' ? 1.12 * max(a, b) : max(a, b, c); s.R = h; s.rd = min(thin(o) * .5, opt.round === undefined ? cell * 2.2 : opt.round); }
+      const q = [s.cx, s.cy, s.cz]; for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], q[i] - s.R); hi[i] = max(hi[i], q[i] + s.R); } shapes.push(s);
+    }
+    const one = (s, x, y, z) => { if (s.limb) { const X = x - s.ax, Y = y - s.ay, Z = z - s.az, t = max(0, min(1, (X * s.dx + Y * s.dy + Z * s.dz) / s.l2)), u = X - s.dx * t, v = Y - s.dy * t, w = Z - s.dz * t; return hyp(u * u + v * v + w * w) - s.r1 - (s.r2 - s.r1) * t; } const e = s.e; return s.f(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], s.a, s.b_, s.c, s.rd); };
+    let near = shapes; const field = (x, y, z) => { let d = 1e3; for (let i = 0; i < near.length; i++) { const s = near[i], q = one(s, x, y, z), k = s.soft, h = max(k - abs(d - q), 0) / (k || 1); d = min(d, q) - h * h * k * .25; } return d; };
+    const pad = cell * 2 + K * .3, nx = Math.ceil((hi[0] - lo[0] + pad * 2) / cell) + 1, ny = Math.ceil((hi[1] - lo[1] + pad * 2) / cell) + 1, nz = Math.ceil((hi[2] - lo[2] + pad * 2) / cell) + 1, x0 = lo[0] - pad, y0 = lo[1] - pad, z0 = lo[2] - pad, F = new Float32Array(nx * ny * nz).fill(1), B = 6, half = cell * B * .5, reach = half * 1.7321 + K + cell * 2;
+    const at = (i, j, k) => i + nx * (j + ny * k), blocks = new Map(), bx = Math.ceil(nx / B), by = Math.ceil(ny / B);
+    for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+      const X = x0 + i * cell + half, Y = y0 + j * cell + half, Z = z0 + k * cell + half; near = shapes.filter(s => { const a = X - s.cx, b = Y - s.cy, c = Z - s.cz, r = s.R + reach; return a * a + b * b + c * c < r * r; }); if (!near.length) continue; blocks.set(i / B + bx * (j / B + by * (k / B)), near);
+      for (let c = k; c < min(k + B, nz); c++) for (let b = j; b < min(j + B, ny); b++) for (let a = i; a < min(i + B, nx); a++) F[at(a, b, c)] = field(x0 + a * cell, y0 + b * cell, z0 + c * cell);
+    }
+    const P = [], C = [], N = [], I = [], BI = [], BW = [], Q = [], id = new Int32Array(nx * ny * nz).fill(-1), step = [1, nx, nx * ny]; let n = 0;
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const o = at(i, j, k); let mask = 0; for (let c = 0; c < 8; c++) if (F[o + (c & 1) + (c >> 1 & 1) * step[1] + (c >> 2) * step[2]] < 0) mask |= 1 << c; if (!mask || mask === 255) continue;
+      let sx = 0, sy = 0, sz = 0, m = 0; for (let c = 0; c < 8; c++) for (let ax = 0; ax < 3; ax++) { if (c >> ax & 1) continue; const c2 = c | 1 << ax, u = F[o + (c & 1) + (c >> 1 & 1) * step[1] + (c >> 2) * step[2]], v = F[o + (c2 & 1) + (c2 >> 1 & 1) * step[1] + (c2 >> 2) * step[2]]; if (u < 0 === v < 0) continue; const t = u / (u - v), p = [c & 1, c >> 1 & 1, c >> 2]; p[ax] += t; sx += p[0]; sy += p[1]; sz += p[2]; m++; }
+      let x = x0 + (i + sx / m) * cell, y = y0 + (j + sy / m) * cell, z = z0 + (k + sz / m) * cell; near = blocks.get(Math.floor(i / B) + bx * (Math.floor(j / B) + by * Math.floor(k / B))) || shapes;
+      const e = cell * .5; let gx, gy, gz; for (let r = 0; r < 2; r++) { gx = field(x + e, y, z) - field(x - e, y, z); gy = field(x, y + e, z) - field(x, y - e, z); gz = field(x, y, z + e) - field(x, y, z - e); const l = hyp(gx * gx + gy * gy + gz * gz) || 1; gx /= l; gy /= l; gz /= l; if (r) break; const d = max(-cell * .6, min(cell * .6, field(x, y, z))); x -= gx * d; y -= gy * d; z -= gz * d; }
+      // color of whatever is closest, and soft shade in the creases
+      let best = 1e9; for (const s of near) { s.d = one(s, x, y, z); if (s.d < best) best = s.d; } let r = 0, g = 0, b = 0, w = 0; for (const s of near) { const q = Math.exp(-(s.d - best) / (cell * .22)); if (q < .01) continue; r += s.r * q; g += s.g * q; b += s.b * q; w += q; }
+      const h = opt.ao || cell * 5, ao = .58 + .42 * max(0, min(1, field(x + gx * h, y + gy * h, z + gz * h) / h)); id[o] = n++; P.push(x, y, z); N.push(gx, gy, gz); C.push(r / w * ao, g / w * ao, b / w * ao);
+      if (opt.parts) { const W = {}; let sum = 0, top = 0; for (const s of near) { const q = Math.exp(-max(0, s.d - best) / (cell * .9)); if (q < .02) continue; sum += q; if (s.part) { const k = Math.floor(s.part); W[k] = (W[k] || 0) + q; if (!top || W[k] > W[top]) top = k; } } Q.push(top ? top + .99 * W[top] / sum : 0); }
+      if (opt.bones) { const W = {}; for (const s of near) { const q = Math.exp(-max(0, s.d - best) / (opt.bend || cell)); if (q < .02) continue; for (const k in s.w) W[k] = (W[k] || 0) + s.w[k] * q; } const e = Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = e.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { BI.push(e[q] ? opt.bones[e[q][0]] : 0); BW.push(e[q] ? e[q][1] / sum : 0); } }
+    }
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = at(i, j, k), s = F[o] < 0; for (let ax = 0; ax < 3; ax++) { if (F[o + step[ax]] < 0 === s) continue; const u = step[(ax + 1) % 3], v = step[(ax + 2) % 3], a = id[o], b = id[o - u], c = id[o - u - v], d = id[o - v]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; if (s) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); } }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); if (opt.parts) G.setAttribute('part', new THREE.Float32BufferAttribute(Q, 1)); if (opt.bones) { G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(BI, 4)); G.setAttribute('skinWeight', new THREE.Float32BufferAttribute(BW, 4)); } G.userData.field = (x, y, z) => { near = shapes; return field(x, y, z); }; return G;
+  };
+  // glue a sculpted skin and a plain colored mesh together
+  window.joinGeo = function (skin, m) {
+    const g = new THREE.BufferGeometry(), n = skin.attributes.position.count, d = m.p.length / 3, ix = Array.from(skin.index.array); for (let i = 0; i < d; i++) ix.push(n + i);
+    for (const [k, l] of [['position', m.p], ['normal', m.n], ['color', m.c]]) { const A = skin.attributes[k].array, o = new Float32Array(A.length + l.length); o.set(A); o.set(l, A.length); g.setAttribute(k, new THREE.BufferAttribute(o, 3)); } if (skin.attributes.part) { const A = skin.attributes.part.array, o = new Float32Array(n + d); o.set(A); o.set(m.q, n); g.setAttribute('part', new THREE.BufferAttribute(o, 1)); } g.setIndex(ix); return g;
+  };
+
+  /* ================= ONE BIG HAND. The plain one is the RIGHT hand: fingers +z, back of the hand +y, thumb +x ================= */
+  const hands = {};
+  window.sculptHand = function (skin, fur, fist) {
+    const key = skin + fur + fist; if (hands[key]) return hands[key]; const l = [], limb = (a, b, r, q, soft, col) => l.push({ kind: 'limb', a, b, r, q, soft, col: col || skin });
+    // a smooth palm, a slim wrist and a soft fur cuff. The arm (bendyArm) ends inside the cuff
+    limb([-.021, .001, -.006], [-.025, .000, .050], .0335, .0345, .03); limb([.021, .001, -.006], [.026, .000, .048], .0335, .0340, .03); limb([0, .002, -.070], [0, .001, .004], .0345, .0375, .035);
+    limb([0, .003, -.150], [0, .003, -.098], .0400, .0500, .012, fur);
+    // three big fingers and a thumb, with a clean gap between them
+    const F = [[-.0425, .95], [0, 1.08], [.0430, .97]];
+    if (fist) { for (const [x, k] of F) { limb([x, .006, .050], [x, -.001, .086 * k], .0245, .0245, .012); limb([x, -.003, .087 * k], [x * .97, -.040, .072], .0240, .0225, .006); limb([x * .97, -.042, .068], [x * .94, -.046, .036], .0215, .0195, .006); } limb([.042, -.008, .008], [.066, -.022, .040], .0245, .0235, .025); limb([.066, -.024, .042], [.034, -.060, .070], .0225, .0205, .008); }
+    else { for (const [x, k] of F) { limb([x, .003, .050], [x * 1.20, .003, .050 + .062 * k], .0250, .0240, .014); limb([x * 1.20, .003, .050 + .062 * k], [x * 1.33, -.009, .050 + .118 * k], .0238, .0212, .006); } limb([.038, -.006, .000], [.080, -.010, .032], .0265, .0240, .028); limb([.080, -.010, .032], [.106, -.012, .066], .0236, .0208, .008); }
+    return hands[key] = sculpt(l, { cell: .0046, k: .012, ao: .020 });
+  };
+  /* ================= ONE SMOOTH ARM from the shoulder to the wrist. It bends like a noodle with an elbow, no loose pieces =================
+     arm.userData.bend(shoulder, wrist, handDirection, elbowSide, scale) every frame, in world space */
+  window.bendyArm = function (mat, fur) {
+    const N = 26, S = 18, n = (N + 1) * S, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ix = [], g = new THREE.BufferGeometry(), V = () => new THREE.Vector3(); for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; ix.push(a, b, a + S, b, b + S, a + S); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.frustumCulled = false;
+    const P = Array.from({ length: N + 1 }, V), c1 = V(), c2 = V(), T = V(), X = V(), Y = V(), tmp = V(), R = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, cap = t < .10 ? Math.sqrt(1 - (1 - t / .10) ** 2) : 1; R.push(cap * (.070 - .0240 * t + .006 * Math.exp(-(((t - .60) / .16) ** 2)))); }      // round shoulder, a bit of muscle below the elbow, slim wrist
+    m.userData.fur = (c) => { const q = new THREE.Color(c); for (let i = 0; i <= N; i++) for (let j = 0; j < S; j++) { const k = .80 + .20 * Math.min(1, i / N * 1.6), o = (i * S + j) * 3; col[o] = q.r * k; col[o + 1] = q.g * k; col[o + 2] = q.b * k; } g.attributes.color.needsUpdate = true; }; m.userData.fur(fur);
+    m.userData.bend = (a, b, dir, side, scale, long) => {
+      const d = a.distanceTo(b), L = Math.max(long, d * 1.04), h = Math.sqrt(Math.max(0, L * L - d * d)) * .62; tmp.copy(a).lerp(b, .5).addScaledVector(side, h); c1.copy(a).lerp(tmp, 1.02); c2.copy(b).addScaledVector(dir, -Math.min(.30, d * .5) * scale).lerp(tmp, .34);
+      for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t; P[i].copy(a).multiplyScalar(u * u * u).addScaledVector(c1, 3 * u * u * t).addScaledVector(c2, 3 * u * t * t).addScaledVector(b, t * t * t); }
+      X.set(.31, .17, .93); for (let i = 0; i <= N; i++) { T.copy(P[Math.min(N, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize(); X.addScaledVector(T, -X.dot(T)).normalize(); Y.crossVectors(T, X); const r = R[i] * scale, sl = (R[Math.min(N, i + 1)] - R[Math.max(0, i - 1)]) * scale / Math.max(1e-4, P[Math.min(N, i + 1)].distanceTo(P[Math.max(0, i - 1)]));
+        for (let j = 0; j < S; j++) { const q = j / S * 6.2831853, x = Math.cos(q), y = Math.sin(q), o = (i * S + j) * 3; tmp.set(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); pos[o] = P[i].x + tmp.x * r; pos[o + 1] = P[i].y + tmp.y * r; pos[o + 2] = P[i].z + tmp.z * r; tmp.addScaledVector(T, -Math.min(3, sl)).normalize(); nor[o] = tmp.x; nor[o + 1] = tmp.y; nor[o + 2] = tmp.z; } }
+      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+    };
+    return m;
+  };
+})();

@@ -1,1 +1,33 @@
-# sellersbrayden77-hue.github.io
+# Monkey Mines
+
+A VR game that runs in the browser. No build step: change a file, reload the page.
+
+To try it on a computer, start any small web server in this folder and open it, for example:
+
+```bash
+npx serve .
+```
+
+## Where to change things
+
+| What | File | Look for |
+|---|---|---|
+| Prices of stands and bags, how heavy and fast pets are, how hard monsters are, how long a flop is, how many hits until they drop | `mines.js` | the settings at the top |
+| Chances of the rarities | `pets2.js` | `chance` |
+| The pets | `critters.js` (first 54), `pets2.js` (the rest) | add new ones at the END of `pets2.js`, saves remember a pet by its number |
+| Golden bananas: how to earn them, packs, buying on or off | `gold.js` | `GOLD` |
+| Base skins | `house.js` | `cost` |
+| Bags (the models) | `bags.js` | |
+| Monsters: models, eyes, how they move, what they say | `monsters.js` (the ant queen: `nest.js`) | `ACT`, `LID` |
+| Monster tricks | `tricks.js` | |
+| Crazy rounds: how often, which ones, how strong | `rounds.js` | `EVERY`, `CRAZY` |
+| The camera: photos, videos, selfie | `camera.js` | |
+| Pets with moving effects (bats, flames, rain) | `moves.js` | |
+| Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom) | |
+| How it looks: light, colors, glow | `shine.js` | |
+| Sounds and how loud each one is | `audio.js`, `sounds.js` | |
+| Computer monkeys on or off | `index.html` | `MINES_BOTS` |
+
+If you add or rename a file, also put it in the list in `sw.js`.
+
+Who made the parts that are not ours: `LICENSES.txt`.

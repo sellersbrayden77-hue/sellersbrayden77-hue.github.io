@@ -1,0 +1,20 @@
+{
+  "id": "monkey-mines",
+  "name": "Monkey Mines",
+  "short_name": "Monkey Mines",
+  "description": "Sneak in, catch a tiny pet and get it home. The better it is, the faster it runs and the heavier it is. Made for VR.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#050507",
+  "theme_color": "#232c52",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
