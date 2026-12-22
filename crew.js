@@ -32,7 +32,7 @@
       if (CLIP[st] !== a.clip) { a.clip = CLIP[st]; a.mk.play(a.clip, .14); }
       if (down) a.doll.pose(a.mk, dt);
       else {
-        a.mk.mixer.timeScale = st === 'run' ? .8 : 1; a.mk.update(dt); const uf = K.flip < 0 && !a.bot && inMine(a.p) ? -1 : 1; g.position.set(a.p.x, a.p.y - uf, a.p.z); g.rotation.set(0, a.yaw, uf < 0 ? Math.PI : 0, 'YXZ'); g.updateMatrixWorld(true);
+        if (!inMine(a.p)) { a.hits = 0; if (a.bot) clearFx(a.fx); } a.mk.mixer.timeScale = st === 'run' ? .8 : 1; a.mk.update(dt); const uf = K.flip < 0 && !a.bot && inMine(a.p) ? -1 : 1; g.position.set(a.p.x, a.p.y - uf, a.p.z); g.rotation.set(0, a.yaw, uf < 0 ? Math.PI : 0, 'YXZ'); g.updateMatrixWorld(true);
         if (a.hands) for (const [q, i] of [['L', 0], ['R', 3]]) a.mk.reach(q, V(a.hands[i], a.hands[i + 1], a.hands[i + 2]), { curl: .9 });
         by.set(a.p.x - Math.sin(a.yaw) * .2, a.p.y - uf * (1 + (st === 'air' ? .12 : 0)), a.p.z - Math.cos(a.yaw) * .2); if (a.foot.distanceTo(by) > 1) a.foot.copy(by); a.foot.lerp(by, 1 - Math.exp(-20 * dt)); a.mk.setBase(a.foot, 0);
       }
@@ -53,7 +53,7 @@
     /* ---- HITTING OTHER MONKEYS. The host counts. 1 hit: rag doll for 3 seconds. 2 hits: they also drop their pet. The knife also takes an arm ---- */
     const tally = (q) => { const n = K.t, H = K.HITS; if (n < q.safe || n - q.hitAt < H.gap) return 0; if (n - q.hitAt > H.forget) q.hits = 0; q.hitAt = n; if (++q.hits < H.drop) return 1; q.hits = 0; q.safe = n + K.RAGDOLL + H.safe; return 2; };
     function strike(to, from, cut) {
-      const a = to ? list.find(o => o.id === to) : null, q = a || me; if (to && !a || a && a.gone > 0) return false; const at = a ? a.to || a.p : K.P; if (from.p.distanceTo(at) > 8) return false; const n = tally(q); if (!n) return false; const drop = n === 2 || !!cut, d = at.clone().sub(from.p).setY(0); if (d.length() < .1) d.set(1, 0, 0); d.normalize();
+      const a = to ? list.find(o => o.id === to) : null, q = a || me; if (to && !a || a && a.gone > 0) return false; const at = a ? a.to || a.p : K.P; if (from.p.distanceTo(at) > 8) return false; if (!inMine(at) || !inMine(from.p)) { q.hits = 0; return false; }      /* the hub is safe: the street, the bases and the lobby */ const n = tally(q); if (!n) return false; const drop = n === 2 || !!cut, d = at.clone().sub(from.p).setY(0); if (d.length() < .1) d.set(1, 0, 0); d.normalize();
       cast({ t: 'ow', id: to });
       if (!a) K.slapped(from.name, from.p.clone(), drop, cut); else if (a.real) conn_(a.real, { t: 'slap', n: from.name, x: r2(from.p.x), z: r2(from.p.z), d: drop ? 1 : 0, c: cut ? 1 : 0 });
       else if (a.bot) { const off = cut && !a.noArm; K.puff(a.p, 8); if (off) a.lose(any(['L', 'R']), d); flop(a, d.clone().multiplyScalar(6).setY(5.5)); if (drop) spill(a); K.speak(a, any(TALK[off ? 'arm' : 'hit']), 1.8); a.b.talk = 5; if (inMine(a.p) && a.noArm !== 'R' && Math.random() < .5) { a.b.mad = from.who; a.b.madT = 11; } }

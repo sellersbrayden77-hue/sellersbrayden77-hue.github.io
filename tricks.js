@@ -30,7 +30,7 @@
       blob: () => once('blob', () => new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshLambertMaterial({ color: '#ff8fab' })))
     };
     const put = (k, ownMat) => { const m = geo[k]().clone(); if (ownMat) m.material = m.material.clone(); scene.add(m); return m; }, floor = (p, h, d) => K.F.floor(tmp.copy(p).setY(p.y + (h === undefined ? .8 : h)), d || 6);
-    const victims = () => K.everyone().filter(v => v.limp.t <= 0 && v.gone <= 0 && v.p.z < K.MINE_Z - .5), feet = (v) => v.p.y - (v.me && K.vr ? .75 : 1), closest = (p, max) => { let b = null, s = max || 99; for (const v of victims()) { const d = v.p.distanceTo(p); if (d < s) { s = d; b = v; } } return b; };
+    const victims = () => K.everyone().filter(v => v.limp.t <= 0 && v.gone <= 0 && v.p.z < K.MINE_Z - 1), feet = (v) => v.p.y - (v.me && K.vr ? .75 : 1), closest = (p, max) => { let b = null, s = max || 99; for (const v of victims()) { const d = v.p.distanceTo(p); if (d < s) { s = d; b = v; } } return b; };
     // who may a trick touch on this screen? Always you. The host also looks after the AI monkeys
     const mine = (v) => v.me || v.bot && !K.client(), tell = (v, text, col) => { if (v.me) K.say(text, 1.8, col || '#ff9ad0'); };
 
