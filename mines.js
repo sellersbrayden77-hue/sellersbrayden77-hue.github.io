@@ -20,9 +20,9 @@
   const RAGDOLL = 3, HITS = { drop: 2, forget: 12, gap: .45, safe: 2.5 }, STICK = { reach: 3.4, sound: 'whack' };
   // PETS RUN AWAY, and the better they are the faster. One number for every rarity, Common first. run = meters a second (you walk 7.2 and sprint 9.4, in a headset 6.6 and 8.8), so you can always catch them
   // sees = how far away they notice you (it is less when you move slowly), breath = seconds they can run, rest = seconds they are too tired to run, dodge = from this rarity on they jump sideways when you get close
-  const FLEE = { run: [6.5, 7.05, 7.55, 7.95, 8.2, 8.4, 8.6, 8.7, 8.8], sees: (r) => 7 + r * .45, breath: (r) => 3.6 + r * 1.1, rest: (r) => 1.7 - r * .1, gasp: .28, dodge: 1, vr: .84, bots: .61, reach: 2.1 };
+  const FLEE = { run: [6.5, 7.05, 7.55, 7.95, 8.2, 8.4, 8.6, 8.7, 8.8], sees: (r) => 7 + r * .45, breath: (r) => 3.6 + r * 1.1, rest: (r) => 1.7 - r * .1, gasp: .28, dodge: 1, vr: .91, bots: .61, reach: 2.1 };
   // MONSTERS: speed, how far they see [walkers, crawlers, when the other one is already after you], seconds of roaring before they run, seconds until they give up, how often they use their trick
-  const HARD = { speed: 1.18, vr: .86, sees: [25, 19, 12], roar: 1.1, givesUp: 4.8, tricks: 1.2, load: .35, dive: 14.4 };
+  const HARD = { speed: 1.18, vr: .94, sees: [25, 19, 12], roar: 1.1, givesUp: 4.8, tricks: 1.2, load: .35, dive: 14.4 };
   // THE KNIFE: first = seconds until it can show up in a round, again = seconds until the next one, lies = how long it waits on the ground, cuts = how often it works, holds = seconds until it breaks anyway
   const KNIFE = { first: [20, 120], again: [60, 140], lies: 70, cuts: 3, holds: 60 };
   // one base for every player slot. side: 1 faces right, -1 faces left

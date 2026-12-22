@@ -1,6 +1,6 @@
 /* Keeps a copy of the game on the device, so it also starts without internet. With internet you always get the newest files.
    If you ADD or RENAME a file of the game, write it in FILES and make the number in NAME one higher. */
-const NAME = 'monkey-mines-8';
+const NAME = 'monkey-mines-9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'privacy.html', 'LICENSES.txt',
   'shapes.bin', 'pics.webp', 'film.webp', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/lilita.woff2', 'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
   'three.min.js', 'sculpt.js', 'sounds.js', 'audio.js', 'shine.js', 'monkeytg.js', 'faces.js', 'loco.js', 'walk.js', 'ragdoll.js', 'critters.js', 'moves.js', 'rounds.js', 'camera.js', 'pets2.js',
