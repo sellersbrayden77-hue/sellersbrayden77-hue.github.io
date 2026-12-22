@@ -4,7 +4,7 @@
   'use strict';
   window.createWalker = function (THREE, W, options) {
     const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), DOWN = V(0, -1, 0), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k, dt) => 1 - Math.exp(-k * dt);
-    const me = Object.assign({ speed: 6.4, sprint: 8.4, climb: 4.8, jump: 7.6, gravity: 18, stand: 1.0, airJumps: 0 }, options, {
+    const me = Object.assign({ speed: 7.2, sprint: 9.4, climb: 4.8, jump: 7.6, gravity: 18, stand: 1.0, airJumps: 0 }, options, {
       position: V(), velocity: V(), grounded: false, state: 'idle', f: 1, lid: null, bounce: 0, facing: V(0, 0, -1), normal: V(0, 1, 0), wall: V(0, 0, 1), surface: null, events: [], moved: 0, pace: 0, side: 0, climbT: 0, wallLock: 0, coyote: 0, want: 0, left: 0, stun: 0, fall: 0, ice: 0, pull: V(),
       hands: [0, 1].map(i => ({ at: V(), from: V(), to: V(), n: V(0, 1, 0), k: 1, side: i ? 1 : -1 }))
     });

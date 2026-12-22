@@ -25,7 +25,7 @@ npx serve .
 | Pets with moving effects (bats, flames, rain) | `moves.js` | |
 | Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom) | |
 | How it looks: light, colors, glow | `shine.js` | |
-| How moving feels in VR: walking with the left thumbstick, push strength, top speed, sliding, arm length | `mines.js`, `loco.js` | `LEGS`, `jumpMultiplier`, `maxJumpSpeed`, `fade`, `flat`, `ARMS` |
+| How moving feels in VR: walking with the left thumbstick, push strength, top speed, sliding, arm length | `mines.js`, `loco.js` | `PUSH`, `LEGS`, `ARMS`, and `fade`, `flat` in `loco.js` |
 | How big your hands are, and the hand itself | `mines.js`, `sculpt.js` | `HAND`, `sculptHand` |
 | Sounds and how loud each one is | `audio.js`, `sounds.js` | |
 | Computer monkeys on or off | `index.html` | `MINES_BOTS` |

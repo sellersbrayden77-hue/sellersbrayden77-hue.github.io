@@ -43,20 +43,20 @@
   function createGorillaLocomotion(THREE, world, options) {
     const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), DOWN = V(0, -1, 0);
     const p = Object.assign({
-      throwWindow: .1, fade: 32, flat: .7, easy: .18, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
+      throwWindow: .1, fade: 32, flat: .7, easy: .14, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
       minimumRaycastDistance: .05, defaultSlideFactor: .03, defaultPrecision: .995, headRadius: .2, gravity: 9.8,
       body: [[-.02, .22], [-.42, .27], [-.80, .20]]          // spheres: [height from the head, radius]
     }, options);
-    const hand = () => ({ local: V(), last: V(), touching: false, active: true });
+    const hand = () => ({ local: V(), last: V(), touching: false, active: true, was: null, push: [], off: 9 });
     const me = Object.assign(p, {
       position: V(), velocity: V(), left: hand(), right: hand(), lastHeadPosition: V(), grounded: false, groundSurface: null, disableMovement: false,
-      velocityHistory: [], sinceTouch: 9, noFloor: false, onFloor: false, carry: V(), hitNormal: V(0, 1, 0), denormalizedVelocityAverage: V(), lastPosition: V()
+      velocityHistory: [], sinceTouch: 9, noFloor: false, onFloor: false, entry: 0, carry: V(), hitNormal: V(0, 1, 0), denormalizedVelocityAverage: V(), lastPosition: V()
     });
 
     me.teleport = (pos) => {
       me.position.copy(pos); me.velocity.set(0, 0, 0); me.lastHeadPosition.copy(pos); me.lastPosition.copy(pos); me.denormalizedVelocityAverage.set(0, 0, 0);
       me.velocityHistory = []; me.sinceTouch = 9; me.carry.set(0, 0, 0);
-      for (const h of [me.left, me.right]) { h.last.copy(pos).add(h.local); h.touching = false; }
+      for (const h of [me.left, me.right]) { h.last.copy(pos).add(h.local); h.touching = false; h.was = null; h.push = []; h.off = 9; }
     };
 
     const current = (h) => { const o = h.local.clone(); if (o.length() > p.maxArmLength) o.setLength(p.maxArmLength); return o.add(me.position); };
@@ -91,13 +91,13 @@
     // what a hand touches. While you walk with the thumbstick your hands go past the floor, but they still hold on to walls
     const reachFor = (...a) => { const end = iterative(...a); return end && me.noFloor && me.hitNormal.y * (me.gravity < 0 ? -1 : 1) > .6 ? null : end; };
     me.update = (dt) => {
-      const L = me.left, R = me.right, first = new Map(), hitNow = new Map(), r = p.minimumRaycastDistance, was = L.touching || R.touching, up = me.gravity < 0 ? -1 : 1; let floor = false;
+      const L = me.left, R = me.right, first = new Map(), hitNow = new Map(), r = p.minimumRaycastDistance, was = L.touching || R.touching, up = me.gravity < 0 ? -1 : 1; let floor = false; const lost = [L, R].some(h => h.active && h.was && h.was.distanceTo(h.local) > Math.max(.05, dt * 11));
       for (const h of [L, R]) {
         first.set(h, V()); hitNow.set(h, false); if (!h.active) { h.touching = false; continue; }
         const cur = current(h), travelled = cur.clone().sub(h.last).addScaledVector(DOWN, 2 * 9.8 * dt * dt), end = reachFor(h.last, r, travelled, p.defaultPrecision, true);
         if (end) {
           // the hand sticks to the spot it touched for as long as it keeps touching
-          if (me.hitNormal.y * up > .6) floor = true; if (!was && me.sinceTouch > 0) { me.carry.copy(me.velocity).setY(0); me.sinceTouch = 0; }
+          if (me.hitNormal.y * up > .6) floor = true; if (!was && me.sinceTouch > 0) { me.carry.copy(me.velocity).setY(0); me.entry = me.carry.length(); me.sinceTouch = 0; }
           first.set(h, (h.touching ? h.last.clone() : end).sub(cur)); me.velocity.set(0, 0, 0); hitNow.set(h, true);
         }
       }
@@ -116,14 +116,30 @@
       }
       me.onFloor = floor;
       // StoreVelocities
+      if (lost) { me.velocityHistory = []; me.lastPosition.copy(me.position); }      // a hand that was lost and comes back somewhere else is not a push
       const past = me.velocityHistory; past.push({ d: me.position.clone().sub(me.lastPosition), t: dt }); me.lastPosition.copy(me.position); let span = 0; for (const q of past) span += q.t;
       while (past.length > 2 && span - past[0].t >= p.throwWindow) span -= past.shift().t;
       me.denormalizedVelocityAverage.set(0, 0, 0); for (const q of past) me.denormalizedVelocityAverage.add(q.d); me.denormalizedVelocityAverage.divideScalar(Math.max(span, p.throwWindow * .6));
+      // how fast each hand really pushes, from the moment it touches until a moment after it lets go. Without this the same push
+      // threw you far or not far at all, depending on the picture in which the hand let go
+      const strong = V(); let n = 0;
+      for (const h of [L, R]) {
+        const d = h.was ? h.was.clone().sub(h.local) : null; h.was = (h.was || V()).copy(h.local); if (hitNow.get(h)) { if (h.off > .08) h.push = []; h.off = 0; h.floor = floor; } else h.off += dt;
+        if (!h.active || h.off > .08 || !d || d.length() > Math.max(.05, dt * 11)) { h.push = []; continue; }      // nobody is faster than that: the headset lost the hand for a moment
+         h.push.push({ d, t: dt }); let l = 0; for (const q of h.push) l += q.t; while (h.push.length > 2 && l - h.push[0].t >= .05) l -= h.push.shift().t;
+        if (l >= .03) { for (const q of h.push) strong.addScaledVector(q.d, 1 / l); n++; }
+      }
+      if (n) strong.divideScalar(n); if (me.entry > 1.8 || n === 1 && (L.off < R.off ? L : R).floor) n = 0;      // while you run the body speed counts, or every step would throw you up into the air
       // pushing off: the speed your hands gave you becomes your throw
-      if ((hitNow.get(L) || hitNow.get(R)) && !me.disableMovement) {
+      const launch = (q, low) => {
         // run = 0: pushed straight up or off a wall (a full jump), 1: pushed forward along the floor. Running stays low over the ground and even
-        const q = me.denormalizedVelocityAverage, s = q.length(), run = floor ? Math.max(0, Math.min(1, (Math.hypot(q.x, q.z) / (Math.max(0, q.y * up) + .5) - .5) / 1.2)) : 0, tame = 1 - p.easy * run;
-        if (s > p.velocityLimit) { me.velocity.copy(q).setLength(Math.min(s * p.jumpMultiplier, p.maxJumpSpeed) * tame); if (me.velocity.y * up > 0) me.velocity.y *= 1 - p.flat * run; }
+        const s = q.length(), run = low ? Math.max(0, Math.min(1, (Math.hypot(q.x, q.z) / (Math.max(0, q.y * up) + .5) - .5) / 1.2)) : 0; if (s <= p.velocityLimit) return null;
+        const v = q.clone().setLength(Math.min(s * p.jumpMultiplier, p.maxJumpSpeed) * (1 - p.easy * run)); if (v.y * up > 0) v.y = Math.min(v.y * up * (1 - p.flat * run), p.maxJumpSpeed * .82) * up; return v;
+      };
+      if (!me.disableMovement) {
+        const now = hitNow.get(L) || hitNow.get(R), avg = me.denormalizedVelocityAverage;
+        if (now) { const v = launch(n && strong.length() > avg.length() && strong.dot(avg) > 0 ? strong : avg, floor); if (v) me.velocity.copy(v); }
+        else if (n) { const v = launch(strong, L.off < R.off ? L.floor : R.floor); if (v && v.length() > me.velocity.length() && v.dot(me.velocity) > 0) me.velocity.copy(v); }
       }
       // let go if the hand is stuck too far away
       for (const h of [L, R]) {
@@ -137,7 +153,7 @@
     };
 
     // Turn: spin the player round the head, and the remembered throw speed with him
-    me.turn = (radians) => { const up = V(0, 1, 0); me.denormalizedVelocityAverage.applyAxisAngle(up, radians); me.velocityHistory.forEach(v => v.d.applyAxisAngle(up, radians)); me.velocity.applyAxisAngle(up, radians); };
+    me.turn = (radians) => { const up = V(0, 1, 0); me.denormalizedVelocityAverage.applyAxisAngle(up, radians); me.velocityHistory.forEach(v => v.d.applyAxisAngle(up, radians)); me.velocity.applyAxisAngle(up, radians); me.left.was = me.right.was = null; };
 
     /* body physics (Unity did this part in the original) */
     me.depenetrate = () => {
