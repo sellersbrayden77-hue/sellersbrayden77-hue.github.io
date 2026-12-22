@@ -12,7 +12,7 @@ npx serve .
 
 | What | File | Look for |
 |---|---|---|
-| Prices of stands and bags, how heavy and fast pets are, how hard monsters are, how long a flop is, how many hits until they drop | `mines.js` | the settings at the top |
+| Prices of stands and bags, what you get when you sell a pet (`SELL`), how heavy and fast pets are, how hard monsters are, how long a flop is, how many hits until they drop | `mines.js` | the settings at the top |
 | Chances of the rarities, and how much money each rarity makes | `pets2.js` | `chance`, `PAY` |
 | The pets | `critters.js` (first 54), `pets2.js` (the rest) | add new ones at the END of `pets2.js`, saves remember a pet by its number |
 | Golden bananas: how to earn them, packs, buying on or off | `gold.js` | `GOLD` |
@@ -25,7 +25,8 @@ npx serve .
 | Pets with moving effects (bats, flames, rain) | `moves.js` | |
 | Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom) | |
 | How it looks: light, colors, glow | `shine.js` | |
-| How moving with your arms feels in VR (push strength, top speed, sliding, arm length) | `mines.js`, `loco.js` | `jumpMultiplier`, `maxJumpSpeed`, `sinceTouch`, `ARMS` |
+| How moving feels in VR: walking with the left thumbstick, push strength, top speed, sliding, arm length | `mines.js`, `loco.js` | `LEGS`, `jumpMultiplier`, `maxJumpSpeed`, `fade`, `flat`, `ARMS` |
+| How big your hands are, and the hand itself | `mines.js`, `sculpt.js` | `HAND`, `sculptHand` |
 | Sounds and how loud each one is | `audio.js`, `sounds.js` | |
 | Computer monkeys on or off | `index.html` | `MINES_BOTS` |
 

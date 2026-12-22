@@ -88,14 +88,15 @@
   const hands = {};
   window.sculptHand = function (skin, fur, fist) {
     const key = skin + fur + fist; if (hands[key]) return hands[key]; const l = [], limb = (a, b, r, q, soft, col) => l.push({ kind: 'limb', a, b, r, q, soft, col: col || skin });
-    // a smooth palm, a slim wrist and a soft fur cuff. The arm (bendyArm) ends inside the cuff
-    limb([-.021, .001, -.006], [-.025, .000, .050], .0335, .0345, .03); limb([.021, .001, -.006], [.026, .000, .048], .0335, .0340, .03); limb([0, .002, -.070], [0, .001, .004], .0345, .0375, .035);
-    limb([0, .003, -.150], [0, .003, -.098], .0400, .0500, .012, fur);
-    // three big fingers and a thumb, with a clean gap between them
-    const F = [[-.0425, .95], [0, 1.08], [.0430, .97]];
-    if (fist) { for (const [x, k] of F) { limb([x, .006, .050], [x, -.001, .086 * k], .0245, .0245, .012); limb([x, -.003, .087 * k], [x * .97, -.040, .072], .0240, .0225, .006); limb([x * .97, -.042, .068], [x * .94, -.046, .036], .0215, .0195, .006); } limb([.042, -.008, .008], [.066, -.022, .040], .0245, .0235, .025); limb([.066, -.024, .042], [.034, -.060, .070], .0225, .0205, .008); }
-    else { for (const [x, k] of F) { limb([x, .003, .050], [x * 1.20, .003, .050 + .062 * k], .0250, .0240, .014); limb([x * 1.20, .003, .050 + .062 * k], [x * 1.33, -.009, .050 + .118 * k], .0238, .0212, .006); } limb([.038, -.006, .000], [.080, -.010, .032], .0265, .0240, .028); limb([.080, -.010, .032], [.106, -.012, .066], .0236, .0208, .008); }
-    return hands[key] = sculpt(l, { cell: .0046, k: .012, ao: .020 });
+    // a slim palm that runs straight into the arm (bendyArm), without a step at the wrist
+    // the palm is flat like a real one: four thin rolls next to each other that melt into one piece
+    for (const [x, w, z, r] of [[-.031, -.014, .040, .0182], [-.011, -.005, .046, .0190], [.010, .005, .046, .0190], [.030, .013, .040, .0186]]) limb([w, .001, -.040], [x, .003, z], .0215, r, .022);
+    limb([0, .001, -.112], [0, .001, -.060], .0268, .0262, .016, fur);
+    // three slim fingers and a thumb, with a clean gap between them
+    const F = [[-.0350, .92], [-.0005, 1.06], [.0340, .95]];
+    if (fist) { for (const [x, k] of F) { limb([x, .006, .040], [x, .002, .072 * k], .0172, .0172, .010); limb([x, .000, .073 * k], [x * .97, -.031, .062], .0168, .0160, .004); limb([x * .97, -.033, .058], [x * .94, -.035, .032], .0152, .0142, .004); } limb([.030, -.006, -.002], [.051, -.020, .030], .0172, .0166, .018); limb([.051, -.022, .032], [.024, -.046, .056], .0160, .0148, .005); }
+    else { for (const [x, k] of F) { limb([x, .004, .040], [x * 1.22, .007, .048 + .048 * k], .0170, .0160, .010); limb([x * 1.22, .007, .048 + .048 * k], [x * 1.36, -.005, .048 + .102 * k], .0160, .0140, .004); } limb([.026, -.004, -.010], [.060, -.010, .020], .0178, .0162, .020); limb([.060, -.010, .020], [.080, -.012, .058], .0160, .0140, .005); }
+    return hands[key] = sculpt(l, { cell: .0040, k: .009, ao: .016 });
   };
   /* ================= ONE SMOOTH ARM from the shoulder to the wrist. It bends like a noodle with an elbow, no loose pieces =================
      arm.userData.bend(shoulder, wrist, handDirection, elbowSide, scale) every frame, in world space */
@@ -103,7 +104,7 @@
     const N = 26, S = 18, n = (N + 1) * S, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ix = [], g = new THREE.BufferGeometry(), V = () => new THREE.Vector3(); for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; ix.push(a, b, a + S, b, b + S, a + S); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.frustumCulled = false;
     const P = Array.from({ length: N + 1 }, V), c1 = V(), c2 = V(), T = V(), X = V(), Y = V(), tmp = V(), R = [];
-    for (let i = 0; i <= N; i++) { const t = i / N, cap = t < .10 ? Math.sqrt(1 - (1 - t / .10) ** 2) : 1; R.push(cap * (.070 - .0240 * t + .006 * Math.exp(-(((t - .60) / .16) ** 2)))); }      // round shoulder, a bit of muscle below the elbow, slim wrist
+    for (let i = 0; i <= N; i++) { const t = i / N, cap = t < .10 ? Math.sqrt(1 - (1 - t / .10) ** 2) : 1; R.push(cap * (.0280 + .0150 * (1 - t) + .0125 * (1 - t) * Math.exp(-(((t - .62) / .17) ** 2)))); }      // round shoulder, a bit of muscle below the elbow, a slim wrist that fits the hand
     m.userData.fur = (c) => { const q = new THREE.Color(c); for (let i = 0; i <= N; i++) for (let j = 0; j < S; j++) { const k = .80 + .20 * Math.min(1, i / N * 1.6), o = (i * S + j) * 3; col[o] = q.r * k; col[o + 1] = q.g * k; col[o + 2] = q.b * k; } g.attributes.color.needsUpdate = true; }; m.userData.fur(fur);
     m.userData.bend = (a, b, dir, side, scale, long) => {
       const d = a.distanceTo(b), L = Math.max(long, d * 1.04), h = Math.sqrt(Math.max(0, L * L - d * d)) * .62; tmp.copy(a).lerp(b, .5).addScaledVector(side, h); c1.copy(a).lerp(tmp, 1.02); c2.copy(b).addScaledVector(dir, -Math.min(.30, d * .5) * scale).lerp(tmp, .34);

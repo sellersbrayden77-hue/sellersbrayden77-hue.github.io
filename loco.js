@@ -27,7 +27,8 @@
    SOFTWARE.
 
    Changes from the original: the throw speed is measured over time instead of
-   over a number of frames, Unity physics replaced by the small collision
+   over a number of frames, your speed fades out when a hand lands instead of
+   stopping dead, running is flatter, Unity physics replaced by the small collision
    world below, a hand can be switched off while it swings (hand.active), and
    simple body physics were added.
 
@@ -42,19 +43,19 @@
   function createGorillaLocomotion(THREE, world, options) {
     const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), DOWN = V(0, -1, 0);
     const p = Object.assign({
-      throwWindow: .1, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
+      throwWindow: .1, fade: 32, flat: .7, easy: .18, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
       minimumRaycastDistance: .05, defaultSlideFactor: .03, defaultPrecision: .995, headRadius: .2, gravity: 9.8,
       body: [[-.02, .22], [-.42, .27], [-.80, .20]]          // spheres: [height from the head, radius]
     }, options);
     const hand = () => ({ local: V(), last: V(), touching: false, active: true });
     const me = Object.assign(p, {
       position: V(), velocity: V(), left: hand(), right: hand(), lastHeadPosition: V(), grounded: false, groundSurface: null, disableMovement: false,
-      velocityHistory: [], sinceTouch: 9, denormalizedVelocityAverage: V(), lastPosition: V()
+      velocityHistory: [], sinceTouch: 9, noFloor: false, onFloor: false, carry: V(), hitNormal: V(0, 1, 0), denormalizedVelocityAverage: V(), lastPosition: V()
     });
 
     me.teleport = (pos) => {
       me.position.copy(pos); me.velocity.set(0, 0, 0); me.lastHeadPosition.copy(pos); me.lastPosition.copy(pos); me.denormalizedVelocityAverage.set(0, 0, 0);
-      me.velocityHistory = []; me.sinceTouch = 9;
+      me.velocityHistory = []; me.sinceTouch = 9; me.carry.set(0, 0, 0);
       for (const h of [me.left, me.right]) { h.last.copy(pos).add(h.local); h.touching = false; }
     };
 
@@ -77,45 +78,52 @@
     function iterative(start, radius, move, precision, singleHand) {
       const a = collisionsSphereCast(start, radius * precision, move, precision);
       if (a) {
-        const first = a.end, s = a.hit.surface, slip = me.ice > 0 ? .85 : s && s.slip !== undefined ? s.slip : (singleHand ? .001 : p.defaultSlideFactor);
+        me.hitNormal.copy(a.hit.normal); const first = a.end, s = a.hit.surface, slip = me.ice > 0 ? .85 : s && s.slip !== undefined ? s.slip : (singleHand ? .001 : p.defaultSlideFactor);
         const goal = start.clone().add(move), slide = goal.clone().sub(first).projectOnPlane(a.hit.normal).multiplyScalar(slip);
         const b = collisionsSphereCast(first, radius, slide, precision * precision); if (b) return b.end;
         const from = slide.add(first), c = collisionsSphereCast(from, radius, goal.sub(from), precision * precision * precision); if (c) return c.end;
         return first;
       }
-      const len = move.length(); if (len < 1e-7) return null;
-      return collisionsSphereCast(start, radius * precision * .66, move.clone().setLength(len + radius * precision * .34), precision * .66) ? start.clone() : null;
+      const len = move.length(); if (len < 1e-7) return null; const b = collisionsSphereCast(start, radius * precision * .66, move.clone().setLength(len + radius * precision * .34), precision * .66);
+      if (b) me.hitNormal.copy(b.hit.normal); return b ? start.clone() : null;
     }
 
+    // what a hand touches. While you walk with the thumbstick your hands go past the floor, but they still hold on to walls
+    const reachFor = (...a) => { const end = iterative(...a); return end && me.noFloor && me.hitNormal.y * (me.gravity < 0 ? -1 : 1) > .6 ? null : end; };
     me.update = (dt) => {
-      const L = me.left, R = me.right, first = new Map(), hitNow = new Map(), r = p.minimumRaycastDistance;
+      const L = me.left, R = me.right, first = new Map(), hitNow = new Map(), r = p.minimumRaycastDistance, was = L.touching || R.touching, up = me.gravity < 0 ? -1 : 1; let floor = false;
       for (const h of [L, R]) {
         first.set(h, V()); hitNow.set(h, false); if (!h.active) { h.touching = false; continue; }
-        const cur = current(h), travelled = cur.clone().sub(h.last).addScaledVector(DOWN, 2 * 9.8 * dt * dt), end = iterative(h.last, r, travelled, p.defaultPrecision, true);
+        const cur = current(h), travelled = cur.clone().sub(h.last).addScaledVector(DOWN, 2 * 9.8 * dt * dt), end = reachFor(h.last, r, travelled, p.defaultPrecision, true);
         if (end) {
           // the hand sticks to the spot it touched for as long as it keeps touching
+          if (me.hitNormal.y * up > .6) floor = true; if (!was && me.sinceTouch > 0) { me.carry.copy(me.velocity).setY(0); me.sinceTouch = 0; }
           first.set(h, (h.touching ? h.last.clone() : end).sub(cur)); me.velocity.set(0, 0, 0); hitNow.set(h, true);
         }
       }
       const both = (hitNow.get(L) || L.touching) && (hitNow.get(R) || R.touching), move = first.get(L).clone().add(first.get(R));
       if (both) move.multiplyScalar(.5);                      // two hands share the work
+      // your speed from before the hand landed fades out fast, and the hands glide along with it
+      if (floor && me.carry.lengthSq() > .01) { const glide = me.carry.clone().multiplyScalar(dt); move.add(glide); for (const h of [L, R]) if (hitNow.get(h)) h.last.add(glide); me.carry.multiplyScalar(Math.exp(-(me.ice > 0 ? 1 : p.fade) * dt)); } else me.carry.set(0, 0, 0);
       const want = me.position.clone().add(move).sub(me.lastHeadPosition), head = iterative(me.lastHeadPosition, p.headRadius, want, p.defaultPrecision, false);
       if (head) move.copy(head).sub(me.position);
       me.position.add(move); me.lastHeadPosition.copy(me.position);
 
       for (const h of [L, R]) {
         const cur = current(h); if (!h.active) { h.last.copy(cur); continue; }
-        const end = iterative(h.last, r, cur.clone().sub(h.last), p.defaultPrecision, !both);
+        const end = reachFor(h.last, r, cur.clone().sub(h.last), p.defaultPrecision, !both);
         if (end) { h.last.copy(end); hitNow.set(h, true); } else h.last.copy(cur);
       }
+      me.onFloor = floor;
       // StoreVelocities
       const past = me.velocityHistory; past.push({ d: me.position.clone().sub(me.lastPosition), t: dt }); me.lastPosition.copy(me.position); let span = 0; for (const q of past) span += q.t;
       while (past.length > 2 && span - past[0].t >= p.throwWindow) span -= past.shift().t;
       me.denormalizedVelocityAverage.set(0, 0, 0); for (const q of past) me.denormalizedVelocityAverage.add(q.d); me.denormalizedVelocityAverage.divideScalar(Math.max(span, p.throwWindow * .6));
       // pushing off: the speed your hands gave you becomes your throw
       if ((hitNow.get(L) || hitNow.get(R)) && !me.disableMovement) {
-        const s = me.denormalizedVelocityAverage.length();
-        if (s > p.velocityLimit) me.velocity.copy(me.denormalizedVelocityAverage).setLength(Math.min(s * p.jumpMultiplier, p.maxJumpSpeed));
+        // run = 0: pushed straight up or off a wall (a full jump), 1: pushed forward along the floor. Running stays low over the ground and even
+        const q = me.denormalizedVelocityAverage, s = q.length(), run = floor ? Math.max(0, Math.min(1, (Math.hypot(q.x, q.z) / (Math.max(0, q.y * up) + .5) - .5) / 1.2)) : 0, tame = 1 - p.easy * run;
+        if (s > p.velocityLimit) { me.velocity.copy(q).setLength(Math.min(s * p.jumpMultiplier, p.maxJumpSpeed) * tame); if (me.velocity.y * up > 0) me.velocity.y *= 1 - p.flat * run; }
       }
       // let go if the hand is stuck too far away
       for (const h of [L, R]) {
