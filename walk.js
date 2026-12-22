@@ -52,7 +52,7 @@
         if (g.surface && g.surface.bounce) { v.y = g.surface.bounce * f; me.grounded = false; p.y += .05 * f; say('boing'); } else if (me.bounce && hard > 4.2) { v.y = Math.min(10.5, hard * .72) * f; me.grounded = false; me.coyote = 0; p.y += .05 * f; say('boing'); }
       } else {
         /* ---- in the air ---- */
-        me.grounded = false; me.fall += dt; if (power > .08) { const h = Math.hypot(v.x, v.z), k = ease(h > speed + .5 ? 1.6 : 4.2, dt), m = Math.max(speed, Math.min(h, me.sprint * 1.9)); goal.copy(dir).multiplyScalar(m); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; } v.y = clamp(v.y - me.gravity * dt, -20, 20); const l = v.length() * dt, n = Math.max(1, Math.ceil(l / .16)); for (let i = 0; i < n; i++) { p.addScaledVector(v, dt / n); if (n > 1) squeeze(); } me.normal.lerp(UP, ease(6, dt));
+        me.grounded = false; me.fall += dt; if (power > .08) { const h = Math.hypot(v.x, v.z), k = ease(h > speed + .5 ? 1.6 : 4.2, dt), m = Math.max(speed, Math.min(h, me.sprint * 1.9)); goal.copy(dir).multiplyScalar(m); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; } v.y = clamp(v.y - me.gravity * (v.y * f < 0 ? 1.2 : 1) * dt, -20, 20); const l = v.length() * dt, n = Math.max(1, Math.ceil(l / .16)); for (let i = 0; i < n; i++) { p.addScaledVector(v, dt / n); if (n > 1) squeeze(); } me.normal.lerp(UP, ease(6, dt));
       }
       if (me.pull.lengthSq() > 0) p.addScaledVector(me.pull, dt);
       squeeze();

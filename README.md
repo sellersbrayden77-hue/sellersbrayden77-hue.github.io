@@ -25,8 +25,11 @@ npx serve .
 | Pets with moving effects (bats, flames, rain) | `moves.js` | |
 | Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom) | |
 | How it looks: light, colors, glow | `shine.js` | |
+| How moving with your arms feels in VR (push strength, top speed, sliding, arm length) | `mines.js`, `loco.js` | `jumpMultiplier`, `maxJumpSpeed`, `sinceTouch`, `ARMS` |
 | Sounds and how loud each one is | `audio.js`, `sounds.js` | |
 | Computer monkeys on or off | `index.html` | `MINES_BOTS` |
+
+`shapes.bin`, `pics.webp` and `film.webp` are ready made shapes and pictures, so the game starts fast. If you change a pet, hat, base or monster, the game still works, it just loads slower until you make them again: `node tools/bake.js` (needs Playwright and the game running on port 8102).
 
 If you add or rename a file, also put it in the list in `sw.js`.
 

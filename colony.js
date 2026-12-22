@@ -36,38 +36,42 @@
   }
   const floorOf = (r) => r[1] - r[4] * .62;
 
+  // the same as Math.hypot, but many times faster
+  const hypot = (a, b, c) => c === undefined ? Math.sqrt(a * a + b * b) : Math.sqrt(a * a + b * b + c * c), breathe = () => new Promise(r => setTimeout(r));
   /* ================= carving ================= */
   const H = .7, OX = -74, OY = -68, OZ = -170, NX = 212, NY = 114, NZ = 234, idx = (i, j, k) => i + NX * (j + NY * k);
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }, smax = (a, b, k) => -smin(-a, -b, k);
-  function carve(map) {
+  async function carve(map) {
     const ROOMS = map.rooms, TUNNELS = map.tunnels, COLUMNS = map.columns, SHELVES = map.shelves;
     const air = new Float32Array(NX * NY * NZ).fill(7), zone = new Uint8Array(NX * NY * NZ), paths = [];
     const splat = (x0, y0, z0, x1, y1, z1, fn) => { for (let k = Math.max(0, Math.floor((z0 - OZ) / H)); k <= Math.min(NZ - 1, Math.ceil((z1 - OZ) / H)); k++) for (let j = Math.max(0, Math.floor((y0 - OY) / H)); j <= Math.min(NY - 1, Math.ceil((y1 - OY) / H)); j++) for (let i = Math.max(0, Math.floor((x0 - OX) / H)); i <= Math.min(NX - 1, Math.ceil((x1 - OX) / H)); i++) fn(idx(i, j, k), OX + i * H, OY + j * H, OZ + k * H); };
     const near = new Float32Array(air.length).fill(99);
     for (const key in ROOMS) {
       const r = ROOMS[key], [cx, cy, cz, R, h, zn] = r, fl = floorOf(r), m = 3.5; if (key === 'gate') continue;
-      splat(cx - R - m, cy - h - m, cz - R - m, cx + R + m, cy + h + m, cz + R + m, (n, x, y, z) => { const a = (x - cx) / R, b = (y - cy) / h, c = (z - cz) / R, k0 = Math.hypot(a, b, c), k1 = Math.hypot(a / R, b / h, c / R), d = smax(k0 < 1e-4 ? -h : k0 * (k0 - 1) / k1, fl - y, .9); if (d < near[n]) { near[n] = d; zone[n] = zn; } air[n] = smin(air[n], d, 1.6); });
+      splat(cx - R - m, cy - h - m, cz - R - m, cx + R + m, cy + h + m, cz + R + m, (n, x, y, z) => { const a = (x - cx) / R, b = (y - cy) / h, c = (z - cz) / R, k0 = hypot(a, b, c), k1 = hypot(a / R, b / h, c / R), d = smax(k0 < 1e-4 ? -h : k0 * (k0 - 1) / k1, fl - y, .9); if (d < near[n]) { near[n] = d; zone[n] = zn; } air[n] = smin(air[n], d, 1.6); });
     }
-    TUNNELS.forEach(([from, to, R, bend, zn], e) => {
+    await breathe(); TUNNELS.forEach(([from, to, R, bend, zn], e) => {
       const A = ROOMS[from], B = ROOMS[to], gate = from === 'gate', a = gate ? V(0, .9, -14) : V(A[0], floorOf(A) + 2.1, A[2]), b = V(B[0], floorOf(B) + 2.1, B[2]), mid = a.clone().add(b).multiplyScalar(.5).add(V(...bend).multiplyScalar(1.6)), pts = [], N = Math.max(gate ? 12 : 14, Math.ceil((a.distanceTo(mid) + mid.distanceTo(b)) / 2.5));
       for (let i = 0; i <= N; i++) { const t = i / N; pts.push(a.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(b, t * t)); } if (gate) pts.unshift(V(0, 2, -3), V(0, 2, -7), V(0, 1.7, -10.5)); paths.push({ e, from, to, zone: zn, lock: 0, pts, R });
     });
     // dirt ramps up to the tunnels that start high on a wall
     for (const q of paths) for (const key of [q.from, q.to]) { const r = ROOMS[key], fl = floorOf(r); if (key === 'gate') continue; const pts = key === q.from ? q.pts : q.pts.slice().reverse();
-      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], n = pts[i + 1], dx = n.x - p.x, dy = n.y - p.y, dz = n.z - p.z, l2 = dx * dx + dz * dz || 1e-6, low = Math.min(p.y, n.y) - q.R * .74; if (Math.max(p.y, n.y) - q.R * .74 < fl + .35) continue; if (Math.hypot(p.x - r[0], p.z - r[2]) > r[3] + 1) break; const w = 2.0, m = w + (low - fl) * .45 + 2.5;
-        splat(Math.min(p.x, n.x) - m, fl - 1.5, Math.min(p.z, n.z) - m, Math.max(p.x, n.x) + m, Math.max(p.y, n.y) + 1, Math.max(p.z, n.z) + m, (c, x, y, z) => { const t = clamp(((x - p.x) * dx + (z - p.z) * dz) / l2, 0, 1), top = p.y + dy * t - q.R * .74, s = smax(Math.hypot(x - p.x - dx * t, z - p.z - dz * t) - w - Math.max(0, top - y) * .45, y - top, .6); air[c] = smax(air[c], -s, .6); }); } }
-    for (const { e, zone: zn, pts, R } of paths) { const lo = V(), hi = V();
-      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1], dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l2 = dx * dx + dy * dy + dz * dz, m = R + 2.6; lo.copy(p).min(q); hi.copy(p).max(q); const rad = R * (1 + .10 * Math.sin(i * 1.7 + e)); splat(lo.x - m, lo.y - m, lo.z - m, hi.x + m, hi.y + m, hi.z + m, (n, x, y, z) => { const t = clamp(((x - p.x) * dx + (y - p.y) * dy + (z - p.z) * dz) / l2, 0, 1), ay = p.y + dy * t, d = smax(Math.hypot(x - p.x - dx * t, y - ay, z - p.z - dz * t) - rad, ay - rad * .74 - y, .8); if (d < near[n]) { near[n] = d; zone[n] = zn; } air[n] = smin(air[n], d, .9); }); }
+      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], n = pts[i + 1], dx = n.x - p.x, dy = n.y - p.y, dz = n.z - p.z, l2 = dx * dx + dz * dz || 1e-6, low = Math.min(p.y, n.y) - q.R * .74; if (Math.max(p.y, n.y) - q.R * .74 < fl + .35) continue; if (hypot(p.x - r[0], p.z - r[2]) > r[3] + 1) break; const w = 2.0, m = w + (low - fl) * .45 + 2.5;
+        splat(Math.min(p.x, n.x) - m, fl - 1.5, Math.min(p.z, n.z) - m, Math.max(p.x, n.x) + m, Math.max(p.y, n.y) + 1, Math.max(p.z, n.z) + m, (c, x, y, z) => { const t = clamp(((x - p.x) * dx + (z - p.z) * dz) / l2, 0, 1), top = p.y + dy * t - q.R * .74, s = smax(hypot(x - p.x - dx * t, z - p.z - dz * t) - w - Math.max(0, top - y) * .45, y - top, .6); air[c] = smax(air[c], -s, .6); }); } }
+    for (const { e, zone: zn, pts, R } of paths) { await breathe(); const lo = V(), hi = V();
+      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1], dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l2 = dx * dx + dy * dy + dz * dz, m = R + 2.6; lo.copy(p).min(q); hi.copy(p).max(q); const rad = R * (1 + .10 * Math.sin(i * 1.7 + e)); splat(lo.x - m, lo.y - m, lo.z - m, hi.x + m, hi.y + m, hi.z + m, (n, x, y, z) => { const t = clamp(((x - p.x) * dx + (y - p.y) * dy + (z - p.z) * dz) / l2, 0, 1), ay = p.y + dy * t, d = smax(hypot(x - p.x - dx * t, y - ay, z - p.z - dz * t) - rad, ay - rad * .74 - y, .8); if (d < near[n]) { near[n] = d; zone[n] = zn; } air[n] = smin(air[n], d, .9); }); }
     }
     // pillars and shelves stay out of the walkways
-    const lane = (x, y, z, gap, tall) => paths.some(q => q.pts.some((p, i) => { const n = q.pts[i + 1] || p; for (const t of [0, .5]) { const a = p.x + (n.x - p.x) * t - x, b = p.y + (n.y - p.y) * t - y, c = p.z + (n.z - p.z) * t - z; if (Math.hypot(a, c) < gap && Math.abs(b) < tall) return true; } return false; }));
-    for (const [key, x, z, R] of COLUMNS) { const r = ROOMS[key], cx = r[0] + x, cz = r[2] + z, m = R * 2.2 + 2; if (lane(cx, floorOf(r) + 2, cz, R + 2, 4)) continue; splat(cx - m, r[1] - r[4] - 1, cz - m, cx + m, r[1] + r[4] + 1, cz + m, (n, px, y, pz) => { const u = (y - r[1]) / r[4]; air[n] = smax(air[n], R * (1 + u * u * .85) - Math.hypot(px - cx, pz - cz), 1.1); }); }
-    const shelves = SHELVES.map(([key, a0, up]) => { let a = a0; for (let k = 0; k < 24; k++) { const r = ROOMS[key], q = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .26; if (!lane(r[0] + Math.sin(q) * r[3] * .8, floorOf(r) + up, r[2] + Math.cos(q) * r[3] * .8, r[3] * .30 + 2.9, 4.5)) { a = q; break; } } const r = ROOMS[key], y = floorOf(r) + up, k = Math.sqrt(Math.max(.2, 1 - Math.pow((y - r[1]) / r[4], 2))), d = r[3] * k - .5, c = V(r[0] + Math.sin(a) * d, y - .55, r[2] + Math.cos(a) * d), R = r[3] * .30 + .7, m = R + 2; splat(c.x - m, c.y - 2.4, c.z - m, c.x + m, c.y + 2.4, c.z + m, (n, x, py, z) => { const s = smax(Math.hypot(x - c.x, (py - c.y) * 1.5, z - c.z) - R, py - y, .35); air[n] = smax(air[n], -s, .5); }); return { key, zone: r[5], top: V(r[0] + Math.sin(a) * (d - R * .35), y, r[2] + Math.cos(a) * (d - R * .35)) }; });
+    await breathe();
+    const lane = (x, y, z, gap, tall) => paths.some(q => q.pts.some((p, i) => { const n = q.pts[i + 1] || p; for (const t of [0, .5]) { const a = p.x + (n.x - p.x) * t - x, b = p.y + (n.y - p.y) * t - y, c = p.z + (n.z - p.z) * t - z; if (hypot(a, c) < gap && Math.abs(b) < tall) return true; } return false; }));
+    for (const [key, x, z, R] of COLUMNS) { const r = ROOMS[key], cx = r[0] + x, cz = r[2] + z, m = R * 2.2 + 2; if (lane(cx, floorOf(r) + 2, cz, R + 2, 4)) continue; splat(cx - m, r[1] - r[4] - 1, cz - m, cx + m, r[1] + r[4] + 1, cz + m, (n, px, y, pz) => { const u = (y - r[1]) / r[4]; air[n] = smax(air[n], R * (1 + u * u * .85) - hypot(px - cx, pz - cz), 1.1); }); }
+    const shelves = SHELVES.map(([key, a0, up]) => { let a = a0; for (let k = 0; k < 24; k++) { const r = ROOMS[key], q = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .26; if (!lane(r[0] + Math.sin(q) * r[3] * .8, floorOf(r) + up, r[2] + Math.cos(q) * r[3] * .8, r[3] * .30 + 2.9, 4.5)) { a = q; break; } } const r = ROOMS[key], y = floorOf(r) + up, k = Math.sqrt(Math.max(.2, 1 - Math.pow((y - r[1]) / r[4], 2))), d = r[3] * k - .5, c = V(r[0] + Math.sin(a) * d, y - .55, r[2] + Math.cos(a) * d), R = r[3] * .30 + .7, m = R + 2; splat(c.x - m, c.y - 2.4, c.z - m, c.x + m, c.y + 2.4, c.z + m, (n, x, py, z) => { const s = smax(hypot(x - c.x, (py - c.y) * 1.5, z - c.z) - R, py - y, .35); air[n] = smax(air[n], -s, .5); }); return { key, zone: r[5], top: V(r[0] + Math.sin(a) * (d - R * .35), y, r[2] + Math.cos(a) * (d - R * .35)) }; });
     // round holes in the walls, for cheese
     let seed = 9; const rn = () => (seed = seed * 16807 % 2147483647) / 2147483647, lanes = [].concat(...paths.map(q => q.pts.map(p => [p, q.R]))).concat(...Object.keys(ROOMS).filter(k => k !== 'gate').map(k => Array.from({ length: 5 }, () => [V(ROOMS[k][0], ROOMS[k][1], ROOMS[k][2]), ROOMS[k][3]])));
     const bites = []; for (let i = 0; i < map.holes; i++) { const [p, R] = lanes[Math.floor(rn() * lanes.length)], a = rn() * 6.283, up = rn() * 1.5 - .15, d = V(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)); if (p.z > -12) continue; const q = p.clone(); let ok = false; for (let k = 0; k < 40; k++) { q.addScaledVector(d, .5); const i3 = [(q.x - OX) / H, (q.y - OY) / H, (q.z - OZ) / H].map(Math.round); if (i3[0] < 4 || i3[1] < 4 || i3[2] < 4 || i3[0] > NX - 5 || i3[1] > NY - 5 || i3[2] > NZ - 5) break; if (air[idx(...i3)] > .1) { ok = true; break; } } if (ok) bites.push([q, .7 + rn() * rn() * 1.7]); }
-    for (const [c, R] of bites) splat(c.x - R - 1.5, c.y - R - 1.5, c.z - R - 1.5, c.x + R + 1.5, c.y + R + 1.5, c.z + R + 1.5, (n, x, y, z) => { air[n] = smin(air[n], Math.hypot(x - c.x, y - c.y, z - c.z) - R, .25); });
+    for (const [c, R] of bites) splat(c.x - R - 1.5, c.y - R - 1.5, c.z - R - 1.5, c.x + R + 1.5, c.y + R + 1.5, c.z + R + 1.5, (n, x, y, z) => { air[n] = smin(air[n], hypot(x - c.x, y - c.y, z - c.z) - R, .25); });
     // bumps so nothing is perfectly smooth
+    await breathe();
     const rough = map.holes ? .4 : 1;
     const h3 = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }, noise = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = (t) => t * t * (3 - 2 * t), a = f(x - i), b = f(y - j), c = f(z - k), L = (p, q, t) => p + (q - p) * t; return L(L(L(h3(i, j, k), h3(i + 1, j, k), a), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), a), b), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), a), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), a), b), c); };
     for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const n = idx(i, j, k), a = air[n]; if (a > -2.2 && a < 3) { const x = OX + i * H, y = OY + j * H, z = OZ + k * H; air[n] = a + ((noise(x * .42, y * .42, z * .42) - .5) * .75 + (noise(x * 1.1, y * 1.1, z * 1.1) - .5) * .26) * rough; } }
@@ -75,16 +79,18 @@
   }
 
   /* ================= turning the grid into triangles ================= */
-  function skin(C, map, scene, sample, mat) {
+  async function skin(C, map, scene, sample, mat) {
     const { air, zone } = C, S = (i, j, k) => Math.max(OZ + k * H + 10, -air[idx(i, j, k)]), vert = new Int32Array(air.length).fill(-1), P = [], chunks = {}, rnd = (() => { let s = 5; return () => (s = s * 16807 % 2147483647) / 2147483647; })();
     const E = [[0, 0, 0, 1, 0, 0], [0, 1, 0, 1, 1, 0], [0, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0], [1, 0, 0, 1, 1, 0], [0, 0, 1, 0, 1, 1], [1, 0, 1, 1, 1, 1], [0, 0, 0, 0, 0, 1], [1, 0, 0, 1, 0, 1], [0, 1, 0, 0, 1, 1], [1, 1, 0, 1, 1, 1]];
-    for (let k = 0; k < NZ - 1; k++) for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) {
-      const b = S(i, j, k) < 0; let mixed = false; for (let c = 1; c < 8 && !mixed; c++) mixed = (S(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2)) < 0) !== b; if (!mixed) continue;
+    // first a quick yes or no for every spot (is this dirt?), because almost all of them have nothing to draw
+    const J1 = NX, K1 = NX * NY, dirt = new Uint8Array(air.length); for (let k = 0, o = 0; k < NZ; k++) { const front = OZ + k * H + 10 < 0; if (!front) { o += K1; continue; } for (const e = o + K1; o < e; o++) dirt[o] = air[o] > 0 ? 1 : 0; } await breathe();
+    for (let k = 0; k < NZ - 1; k++) for (let j = 0; j < NY - 1; j++) for (let i = 0, o = idx(0, j, k); i < NX - 1; i++, o++) {
+      const m8 = dirt[o] + dirt[o + 1] + dirt[o + J1] + dirt[o + J1 + 1] + dirt[o + K1] + dirt[o + K1 + 1] + dirt[o + K1 + J1] + dirt[o + K1 + J1 + 1]; if (m8 === 0 || m8 === 8) continue;
       let x = 0, y = 0, z = 0, n = 0; for (const e of E) { const a = S(i + e[0], j + e[1], k + e[2]), q = S(i + e[3], j + e[4], k + e[5]); if (a < 0 === q < 0) continue; const t = a / (a - q); x += e[0] + (e[3] - e[0]) * t; y += e[1] + (e[4] - e[1]) * t; z += e[2] + (e[5] - e[2]) * t; n++; }
       vert[idx(i, j, k)] = P.length / 3; P.push(OX + (i + x / n) * H, OY + (j + y / n) * H, OZ + (k + z / n) * H);
     }
     // every point gets a smooth direction, a blended color and a little shade where the walls close in
-    const N = 18, total = P.length / 3, nor = new Float32Array(P.length), col = new Float32Array(P.length), pal = map.colors.map(c => c.slice(0, 3).map(h => new THREE.Color(h))), p = V(), n = V(), q = V(), A = new THREE.Color();
+    await breathe(); const N = 18, total = P.length / 3, nor = new Float32Array(P.length), col = new Float32Array(P.length), pal = map.colors.map(c => c.slice(0, 3).map(h => new THREE.Color(h))), p = V(), n = V(), q = V(), A = new THREE.Color();
     for (let v = 0; v < total; v++) {
       p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); sample(p, n); nor[v * 3] = n.x; nor[v * 3 + 1] = n.y; nor[v * 3 + 2] = n.z;
       const zi = clamp(Math.round((p.x + (rnd() - .5) * 3.4 - OX) / H), 0, NX - 1), zj = clamp(Math.round((p.y + (rnd() - .5) * 3.4 - OY) / H), 0, NY - 1), zk = clamp(Math.round((p.z + (rnd() - .5) * 3.4 - OZ) / H), 0, NZ - 1), c = pal[zone[idx(zi, zj, zk)]];
@@ -92,8 +98,8 @@
       A.copy(c[0]).lerp(c[1], rnd()).lerp(c[2], clamp((n.y - .45) * 2.4, 0, 1)).multiplyScalar(shade); col[v * 3] = A.r; col[v * 3 + 1] = A.g; col[v * 3 + 2] = A.b;
     }
     const quad = (a, b, c, d, flip, i, j, k) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) { const t = b; b = d; d = t; } const key = Math.floor(i / N) + '_' + Math.floor(j / N) + '_' + Math.floor(k / N), G = chunks[key] || (chunks[key] = { m: new Map(), ix: [] }), at = (v) => { let o = G.m.get(v); if (o === undefined) { o = G.m.size; G.m.set(v, o); } return o; }; const w = [at(a), at(b), at(c), at(d)]; G.ix.push(w[0], w[2], w[1], w[0], w[3], w[2]); };
-    for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const s = S(i, j, k) < 0, v = (a, b, c) => vert[idx(a, b, c)]; if (S(i + 1, j, k) < 0 !== s) quad(v(i, j, k), v(i, j - 1, k), v(i, j - 1, k - 1), v(i, j, k - 1), s, i, j, k); if (S(i, j + 1, k) < 0 !== s) quad(v(i, j, k), v(i, j, k - 1), v(i - 1, j, k - 1), v(i - 1, j, k), s, i, j, k); if (S(i, j, k + 1) < 0 !== s) quad(v(i, j, k), v(i - 1, j, k), v(i - 1, j - 1, k), v(i, j - 1, k), s, i, j, k); }
-    let tris = 0, good = 0, bad = 0; const pieces = []; const e1 = V(), e2 = V();
+    await breathe(); for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1, o = idx(1, j, k); i < NX - 1; i++, o++) { const s = dirt[o] === 1, X = dirt[o + 1] !== dirt[o], Y = dirt[o + J1] !== dirt[o], Z = dirt[o + K1] !== dirt[o]; if (!X && !Y && !Z) continue; const v = (a, b, c) => vert[idx(a, b, c)]; if (X) quad(v(i, j, k), v(i, j - 1, k), v(i, j - 1, k - 1), v(i, j, k - 1), s, i, j, k); if (Y) quad(v(i, j, k), v(i, j, k - 1), v(i - 1, j, k - 1), v(i - 1, j, k), s, i, j, k); if (Z) quad(v(i, j, k), v(i - 1, j, k), v(i - 1, j - 1, k), v(i, j - 1, k), s, i, j, k); }
+    await breathe(); let tris = 0, good = 0, bad = 0; const pieces = []; const e1 = V(), e2 = V();
     for (const key in chunks) { const G = chunks[key], m = G.m.size, a = new Float32Array(m * 3), b = new Float32Array(m * 3), c = new Float32Array(m * 3); for (const [v, o] of G.m) for (let x = 0; x < 3; x++) { a[o * 3 + x] = P[v * 3 + x]; b[o * 3 + x] = nor[v * 3 + x]; c[o * 3 + x] = col[v * 3 + x]; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(G.ix); g.computeBoundingSphere(); const mid = g.boundingSphere.center.clone(), piece = new THREE.Mesh(g, mat); piece.userData = { mid, R: g.boundingSphere.radius }; pieces.push(piece); scene.add(piece); tris += G.ix.length / 3;
       const [i0, i1, i2] = G.ix; e1.set(a[i1 * 3] - a[i0 * 3], a[i1 * 3 + 1] - a[i0 * 3 + 1], a[i1 * 3 + 2] - a[i0 * 3 + 2]); e2.set(a[i2 * 3] - a[i0 * 3], a[i2 * 3 + 1] - a[i0 * 3 + 1], a[i2 * 3 + 2] - a[i0 * 3 + 2]); e1.cross(e2).dot(V(b[i0 * 3], b[i0 * 3 + 1], b[i0 * 3 + 2])) > 0 ? good++ : bad++; }
@@ -113,14 +119,14 @@
   }
 
   /* ================= everything the game needs to know about the nest ================= */
-  window.makeColony = function (scene, W, id) {
-    const t0 = performance.now(), map = MAPS[id], ROOMS = map.rooms, C = carve(map), { air, zone } = C, g = V();
+  window.makeColony = async function (scene, W, id) {
+    const t0 = performance.now(), map = MAPS[id], ROOMS = map.rooms, C = await carve(map), { air, zone } = C, g = V();
     // distance to the dirt. Positive in open air. n points away from the dirt.
     const sample = (p, n) => {
       const x = clamp((p.x - OX) / H, 0, NX - 1.001), y = clamp((p.y - OY) / H, 0, NY - 1.001), z = clamp((p.z - OZ) / H, 0, NZ - 1.001), i = x | 0, j = y | 0, k = z | 0, a = x - i, b = y - j, c = z - k, q = idx(i, j, k), J = NX, K = NX * NY;
       const v0 = air[q], v1 = air[q + 1], v2 = air[q + J], v3 = air[q + J + 1], v4 = air[q + K], v5 = air[q + K + 1], v6 = air[q + K + J], v7 = air[q + K + J + 1], A = 1 - a, B = 1 - b, D = 1 - c;
       const x0 = v0 * A + v1 * a, x1 = v2 * A + v3 * a, x2 = v4 * A + v5 * a, x3 = v6 * A + v7 * a, val = (x0 * B + x1 * b) * D + (x2 * B + x3 * b) * c;
-      const gx = ((v1 - v0) * B + (v3 - v2) * b) * D + ((v5 - v4) * B + (v7 - v6) * b) * c, gy = (x1 - x0) * D + (x3 - x2) * c, gz = (x2 * B + x3 * b) - (x0 * B + x1 * b), l = Math.hypot(gx, gy, gz);
+      const gx = ((v1 - v0) * B + (v3 - v2) * b) * D + ((v5 - v4) * B + (v7 - v6) * b) * c, gy = (x1 - x0) * D + (x3 - x2) * c, gz = (x2 * B + x3 * b) - (x0 * B + x1 * b), l = hypot(gx, gy, gz);
       let d = -val / clamp(l / H, .75, 1.5); if (n) l > 1e-5 ? n.set(-gx / l, -gy / l, -gz / l) : n.set(0, 1, 0); const front = p.z + 10; if (front > d) { d = front; if (n) n.set(0, 0, 1); } return d;
     };
     W.field(sample, { step: map.step });
@@ -139,6 +145,6 @@
 const ray = V(); F.clear = (a, b) => { const l = a.distanceTo(b); let t = .3; while (t < l) { ray.copy(a).lerp(b, t / l); const d = sample(ray, null); if (d < .12) return false; t += Math.max(.25, d * .8); } return true; };
     F.path = (from, to) => { const [, D, next] = spread(nearest(to)), c = []; spots.forEach((q, i) => { const l = q.p.distanceTo(from); if (l < 21) c.push([l * 1.6 + D[i] + Math.max(0, Math.abs(q.p.y - from.y) - 3.5) * 4, i]); }); c.sort((x, y) => x[0] - y[0]); let a = -1; for (let k = 0; k < Math.min(16, c.length) && a < 0; k++) if (F.clear(from, spots[c[k][1]].p)) a = c[k][1]; if (a < 0) a = nearest(from); const out = []; for (let i = a; i >= 0; i = next[i]) out.push(spots[i].p); return out; };
     const low = Math.min(...Object.values(ROOMS).map(floorOf)); F.deep = (p) => clamp((-3 - p.y) / ((-3 - low) * .94), 0, 1);
-    F.mid = (k) => spots[mid[k]].p; F.map = map; F.id = id; Object.assign(F, { skin: skin(C, map, scene, sample, skinMaterial(id)) }); F.tris = F.skin.tris; F.ms = Math.round(performance.now() - t0); return F;
+    F.mid = (k) => spots[mid[k]].p; F.map = map; F.id = id; Object.assign(F, { skin: await skin(C, map, scene, sample, skinMaterial(id)) }); F.tris = F.skin.tris; F.ms = Math.round(performance.now() - t0); return F;
   };
 })();

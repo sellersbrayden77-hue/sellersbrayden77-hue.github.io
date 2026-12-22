@@ -26,7 +26,8 @@
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-   Changes from the original: Unity physics replaced by the small collision
+   Changes from the original: the throw speed is measured over time instead of
+   over a number of frames, Unity physics replaced by the small collision
    world below, a hand can be switched off while it swings (hand.active), and
    simple body physics were added.
 
@@ -41,19 +42,19 @@
   function createGorillaLocomotion(THREE, world, options) {
     const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), DOWN = V(0, -1, 0);
     const p = Object.assign({
-      velocityHistorySize: 8, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
+      throwWindow: .1, maxArmLength: 1.5, unStickDistance: 1, velocityLimit: .4, maxJumpSpeed: 7.6, jumpMultiplier: 1.1,
       minimumRaycastDistance: .05, defaultSlideFactor: .03, defaultPrecision: .995, headRadius: .2, gravity: 9.8,
       body: [[-.02, .22], [-.42, .27], [-.80, .20]]          // spheres: [height from the head, radius]
     }, options);
     const hand = () => ({ local: V(), last: V(), touching: false, active: true });
     const me = Object.assign(p, {
       position: V(), velocity: V(), left: hand(), right: hand(), lastHeadPosition: V(), grounded: false, groundSurface: null, disableMovement: false,
-      velocityHistory: [], velocityIndex: 0, denormalizedVelocityAverage: V(), lastPosition: V()
+      velocityHistory: [], sinceTouch: 9, denormalizedVelocityAverage: V(), lastPosition: V()
     });
 
     me.teleport = (pos) => {
       me.position.copy(pos); me.velocity.set(0, 0, 0); me.lastHeadPosition.copy(pos); me.lastPosition.copy(pos); me.denormalizedVelocityAverage.set(0, 0, 0);
-      me.velocityHistory = Array.from({ length: p.velocityHistorySize }, () => V());
+      me.velocityHistory = []; me.sinceTouch = 9;
       for (const h of [me.left, me.right]) { h.last.copy(pos).add(h.local); h.touching = false; }
     };
 
@@ -108,10 +109,9 @@
         if (end) { h.last.copy(end); hitNow.set(h, true); } else h.last.copy(cur);
       }
       // StoreVelocities
-      me.velocityIndex = (me.velocityIndex + 1) % p.velocityHistorySize;
-      const v = me.position.clone().sub(me.lastPosition).divideScalar(dt);
-      me.denormalizedVelocityAverage.add(v.clone().sub(me.velocityHistory[me.velocityIndex]).divideScalar(p.velocityHistorySize));
-      me.velocityHistory[me.velocityIndex] = v; me.lastPosition.copy(me.position);
+      const past = me.velocityHistory; past.push({ d: me.position.clone().sub(me.lastPosition), t: dt }); me.lastPosition.copy(me.position); let span = 0; for (const q of past) span += q.t;
+      while (past.length > 2 && span - past[0].t >= p.throwWindow) span -= past.shift().t;
+      me.denormalizedVelocityAverage.set(0, 0, 0); for (const q of past) me.denormalizedVelocityAverage.add(q.d); me.denormalizedVelocityAverage.divideScalar(Math.max(span, p.throwWindow * .6));
       // pushing off: the speed your hands gave you becomes your throw
       if ((hitNow.get(L) || hitNow.get(R)) && !me.disableMovement) {
         const s = me.denormalizedVelocityAverage.length();
@@ -125,10 +125,11 @@
         }
         h.touching = hitNow.get(h);
       }
+      me.sinceTouch = L.touching || R.touching ? 0 : me.sinceTouch + dt;
     };
 
     // Turn: spin the player round the head, and the remembered throw speed with him
-    me.turn = (radians) => { const up = V(0, 1, 0); me.denormalizedVelocityAverage.applyAxisAngle(up, radians); me.velocityHistory.forEach(v => v.applyAxisAngle(up, radians)); me.velocity.applyAxisAngle(up, radians); };
+    me.turn = (radians) => { const up = V(0, 1, 0); me.denormalizedVelocityAverage.applyAxisAngle(up, radians); me.velocityHistory.forEach(v => v.d.applyAxisAngle(up, radians)); me.velocity.applyAxisAngle(up, radians); };
 
     /* body physics (Unity did this part in the original) */
     me.depenetrate = () => {

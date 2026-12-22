@@ -10,7 +10,8 @@
     bedroom: { name: 'The Bedroom', step: 'grass', open: true, grow: 1.75, light: { hemi: 1.28, sun: .7, lamp: 6, near: 34, far: 165, cam: 180, shadow: true, sunColor: '#aebcff' }, kill: -8, colors: [['', '', '', '#c4ccff', '#262c55']] }
   });
 
-  window.makeOpen = function (scene, W, id, K, hill) {
+  const breathe = () => new Promise(r => setTimeout(r));
+  window.makeOpen = async function (scene, W, id, K, hill) {
     const { board, words, card, MAT, show } = K, map = MAPS[id], GROW = map.grow || 1, first = W.list.length, rooms = [], R = {}, nodes = [], link = [], paths = [], at = {}; let A = null, seed = id.length * 977 + 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = (l) => l[Math.floor(rnd() * l.length)];
     // an area is a chunk of the map. Far away areas are hidden
     const area = (key, x, y, z, r, h) => { A = { key, g: new THREE.Group(), gm: MAT.glow.clone(), M: new Mesher(), G: new Mesher(), spots: [], high: [] }; A.M.lite = A.G.lite = true; A.M.s = 7 + rooms.length * 131; scene.add(A.g); rooms.push(A); R[key] = [x, y, z, r, h || 6, 0]; };
@@ -53,13 +54,13 @@
         else if (k === 5) { top = 1.1; B('soft', c, x, y + .55, z, .30, .56, .42); B('box', c2, x + sx * .27, y + .55, z, .06, .34, .44); }
         else { top = .8; for (const q of [0, 1]) { B('box', q ? c : c2, x, y + .2 + q * .4, z, .7, .38, .84); } } A.L.add('box', c, x, y + top / 2, z, wide, top, .74, 0, 0, 0, .03); };
       const CHUNK = [[-HALF, -20, 0, 3], [-20, 20, 3, 7], [20, HALF, 7, 10]];
-      for (const [row, z0, z1] of [['one', -42, -26], ['two', -62, -46], ['three', -102, -86], ['four', -122, -106]]) CHUNK.forEach(([x0, x1, s0, s1], q) => {
+      for (const [row, z0, z1] of [['one', -42, -26], ['two', -62, -46], ['three', -102, -86], ['four', -122, -106]]) for (const [q, [x0, x1, s0, s1]] of CHUNK.entries()) { await breathe();
         area(row + q, (x0 + x1) / 2, 0, (z0 + z1) / 2, 20); A.D = new Mesher(); A.L = new Mesher(); A.D.lite = A.L.lite = true; tiles(z0 - 4, z1, x0, x1); lid(z0 - 4, z1, x0, x1); if (q !== 1) rim_(z0 - 4, z1, q ? 1 : -1); const L = z1 - z0, m = (z0 + z1) / 2;
         AX.forEach((x, n) => { if (n < s0 || n >= s1) return; box('#98a4b4', x, 4.0, m, .18, 7.96, L - .3); for (const y of [.35, 2.75, 5.15, 7.55]) box(y < 1 ? '#4f5d76' : '#c9d0d9', x, y, m, 2.68, .2, L - .3); for (const e of [z0 + .1, z1 - .1]) { box('#c9412b', x, 4, e, 2.7, 8, .2); A.M.add('box', '#efe9dc', x, 6.6, e + (e > m ? .12 : -.12), 1.7, .9, .04, 0, 0, 0, 0); }
           [.45, 2.85, 5.25, 7.65].forEach((y, lv) => { for (const s of [-1, 1]) { const kind = Math.floor(rnd() * 7), gap = z0 + 3 + rnd() * (L - 7), a0 = z0 + .5, a1 = z1 - .5; for (let z = a0 + .5; z < a1; z += .98) if (z < gap - .2 || z > gap + 2.8) thing(x + s * .56, y, z, s, rnd() < .8 ? kind : Math.floor(rnd() * 7)); for (const [q0, q1] of [[a0, gap - .3], [gap + 2.9, a1]]) if (q1 - q0 > .6) hard(x + s * .52, y + .5, (q0 + q1) / 2, .86, 1, q1 - q0); if (lv && (lv + n) % 2) spot(x + s * .75, y, gap + 1.3, true); A.M.add('box', '#e8c93a', x + s * 1.37, y - .1, m, .03, .16, L * .96, 0, 0, 0, 0); } }); });
         if (row === 'one' || row === 'three') NAME.forEach((t, i) => { const x = -45 + i * 9; if (x >= x0 && x < x1) sign(t[0], x, 10.6, z1 - 3, 6, 0, ['#2f7fc8', '#2f9a6e', '#7a3ab8'][i % 3], '#fff', t[1]); });
         for (let i = 0; i < 11; i++) { const x = -45 + i * 9; if (x >= x0 && x < x1) scatter(2, x - 2, x + 2, z0 + 1, z1 - 1); } scatter(3, x0 + 3, x1 - 3, z0 - 3.4, z0 - .6);
-      });
+      }
       // the plaza in the middle: free samples, a gumball tower and a very long bench
       area('plaza', 0, 0, -74, 30); tiles(-86, -62); side(-86, -62); const cols = ['#c93f36', '#d9a11c', '#2f86c0', '#7650c8', '#2f9a6e', '#d8743a'];
       { const x = 0, z = -74; can('#b83a30', x, 0, z, 2.6, 1.6); can('#c94a3c', x, 1.6, z, 1.7, 1.5); A.M.add('tube', '#d9a11c', x, 3.2, z, 2.2, .3, 2.2); for (let i = 0; i < 120; i++) { const y = -.92 + i / 65, r = Math.sqrt(Math.max(0, 1 - y * y)) * 2.75, a = i * 2.4; A.M.add('pea', cols[i % 6], x + Math.sin(a) * r, 6.1 + y * 2.75, z + Math.cos(a) * r, .42); } hard(x, 6.1, z, 4.6, 5.4, 4.6); A.M.add('tube', '#b83a30', x, 9.0, z, 1.5, .5, 1.5); A.M.add('round', '#d9a11c', x, 9.5, z, .5); spot(x, 9.3, z, true); sign('25 CENTS OR A GOOD STORY', x, 2.4, z + 2.75, 3.6, 0, '#7a3ab8'); }
@@ -132,7 +133,7 @@
       walkway('a', 'b', 'd', 'f'); walkway('a', 'c', 'e', 'h', 'l'); walkway('f', 'i', 'j', 'k', 'l'); walkway('s', 'q', 'g', 'm', 'n'); walkway('l', 'n', 'm', 'h'); walkway('e', 'f', 'i');
     }
 
-    rooms.forEach(r => { show(r.M, MAT.solid, r.g, true); show(r.G, r.gm, r.g); if (r.D) { r.close = new THREE.Group(); r.away = new THREE.Group(); show(r.D, MAT.solid, r.close, true); show(r.L, MAT.solid, r.away); r.g.add(r.close, r.away); } delete r.M; delete r.G; delete r.D; delete r.L; }); show(H, MAT.solid, hill, true); show(HG, MAT.glow, hill);
+    await breathe(); rooms.forEach(r => { show(r.M, MAT.solid, r.g, true); show(r.G, r.gm, r.g); if (r.D) { r.close = new THREE.Group(); r.away = new THREE.Group(); show(r.D, MAT.solid, r.close, true); show(r.L, MAT.solid, r.away); r.g.add(r.close, r.away); } delete r.M; delete r.G; delete r.D; delete r.L; }); show(H, MAT.solid, hill, true); show(HG, MAT.glow, hill);
 
     /* ---- everything above is a sketch. Here the whole map grows: what you see, what you bump into and where things walk ---- */
     if (GROW !== 1) {

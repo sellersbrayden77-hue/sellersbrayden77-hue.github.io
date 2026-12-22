@@ -110,11 +110,14 @@
   const makeFaces = () => { if (!faceMats) faceMats = MONKEY_FACES.map((f) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const t = new THREE.CanvasTexture(cv); t.colorSpace = 'srgb'; const im = new Image(); faceJobs.push(new Promise((ok) => { im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, 256, 256); t.needsUpdate = true; ok(); }; im.onerror = ok; })); im.src = f.src; return new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, emissive: '#554a40', emissiveMap: t }); }); };
   // resolves when every pet face is drawn, so pictures of pets never come out blank
   window.critterFaces = () => { makeFaces(); return Promise.all(faceJobs); };
+  // shapes one pet ahead of time, so nothing stutters when it shows up. false = it was ready already
+  const shape = (kind) => { if (cache[kind]) return false; const c = CRITTERS[kind], m = new Mesher({ cell: .027, k: .035, ao: .08 }); petMover(m, c.name); c.build(m); cache[kind] = m.build(); cache[kind].computeBoundingSphere(); cache[kind].boundingSphere.radius += .5; return true; };
+  window.readyCritter = shape;
   // makes one creature. kind = number in CRITTERS, shine = 0 normal, 1 golden, 2 rainbow
   window.makeCritter = (kind, shine) => {
     const c = CRITTERS[kind], g = new THREE.Group();
     makeFaces();
-    if (!cache[kind]) { const m = new Mesher({ cell: .027, k: .035, ao: .08 }); petMover(m, c.name); c.build(m); cache[kind] = m.build(); cache[kind].computeBoundingSphere(); cache[kind].boundingSphere.radius += .5; }
+    shape(kind);
     const key = 'm' + (shine || 0); if (!cache[key]) cache[key] = petMotion(new THREE.MeshPhongMaterial({ shininess: shine === 1 ? 90 : 28, specular: shine === 1 ? '#fff0b0' : '#3a3a3a', vertexColors: shine !== 1, color: shine === 1 ? '#ffce3a' : '#ffffff', emissive: shine === 1 ? '#7a4a00' : shine === 2 ? '#444444' : '#1a1512', flatShading: false }));
     const body = new THREE.Mesh(cache[kind], cache[key]); body.castShadow = true;
     if (!cache.f) { const p = new THREE.PlaneGeometry(1, 1, 6, 4), a = p.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, -.42 * a.getX(i) * a.getX(i)); p.computeVertexNormals(); cache.f = p; }
