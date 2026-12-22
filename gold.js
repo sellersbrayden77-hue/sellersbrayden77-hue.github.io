@@ -15,8 +15,8 @@
   };
   // a new job every day
   const JOBS = [
-    { text: 'Bring home 15 pets', need: 15, pet: () => 1 }, { text: 'Bring home 3 pets that are Rare or better', need: 3, pet: (c, r) => r >= 2 ? 1 : 0 }, { text: 'Hit other monkeys 12 times', need: 12, hit: 1 },
-    { text: 'Carry home 500 kg of pets', need: 500, unit: ' kg', pet: (c, r, kg) => kg }, { text: 'Bring home 6 pets that are Uncommon or better', need: 6, pet: (c, r) => r >= 1 ? 1 : 0 }, { text: 'Bring home 10 different kinds of pets', need: 10, kinds: 1 }
+    { text: 'Bring home 15 pets', need: 15, pet: () => 1 }, { text: 'Bring home 8 pets that are Rare or better', need: 8, pet: (c, r) => r >= 2 ? 1 : 0 }, { text: 'Hit other monkeys 12 times', need: 12, hit: 1 },
+    { text: 'Carry home 500 kg of pets', need: 500, unit: ' kg', pet: (c, r, kg) => kg }, { text: 'Bring home 10 pets that are Uncommon or better', need: 10, pet: (c, r) => r >= 1 ? 1 : 0 }, { text: 'Bring home 10 different kinds of pets', need: 10, kinds: 1 }
   ];
 
   window.createGold = function (K) {

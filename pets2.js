@@ -70,7 +70,9 @@
 
   // the higher, the rarer. chance = how often it shows up near the door. Deep in the mine the rare ones get likelier (mines.js)
   RARITY.length = 0; RARITY.push(
-    { name: 'Common', color: '#d5dbe2', chance: 80 }, { name: 'Uncommon', color: '#79e884', chance: 17.3 }, { name: 'Rare', color: '#5cbcff', chance: 2.4 }, { name: 'Epic', color: '#cf93ff', chance: .24 }, { name: 'Legendary', color: '#ffbe3d', chance: .024 },
-    { name: 'Mythic', color: '#ff6b8a', chance: .0026 }, { name: 'SECRET', color: '#ffffff', chance: .0006 }, { name: 'COSMIC', color: '#7df0ff', chance: .00013 }, { name: 'IMPOSSIBLE', color: '#ff5af0', chance: .000025 });
+    { name: 'Common', color: '#d5dbe2', chance: 59 }, { name: 'Uncommon', color: '#79e884', chance: 23.3 }, { name: 'Rare', color: '#5cbcff', chance: 10.4 }, { name: 'Epic', color: '#cf93ff', chance: .84 }, { name: 'Legendary', color: '#ffbe3d', chance: .133 },
+    { name: 'Mythic', color: '#ff6b8a', chance: .0174 }, { name: 'SECRET', color: '#ffffff', chance: .0016 }, { name: 'COSMIC', color: '#7df0ff', chance: .0002 }, { name: 'IMPOSSIBLE', color: '#ff5af0', chance: .00004 });
   weighCritters();
+  // Rares show up a lot, so they earn little. PAY = how much of its first price a pet makes, one number for every rarity (Common first)
+  const PAY = [1, 1, .4, .45, .55, .6, 1, 1, 1]; for (const c of CRITTERS) { const v = c.rate * PAY[c.rare]; c.rate = v < 1000 ? Math.round(v) : Math.round(v / 50) * 50; }
 })();

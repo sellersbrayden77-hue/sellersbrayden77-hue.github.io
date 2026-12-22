@@ -13,7 +13,7 @@ npx serve .
 | What | File | Look for |
 |---|---|---|
 | Prices of stands and bags, how heavy and fast pets are, how hard monsters are, how long a flop is, how many hits until they drop | `mines.js` | the settings at the top |
-| Chances of the rarities | `pets2.js` | `chance` |
+| Chances of the rarities, and how much money each rarity makes | `pets2.js` | `chance`, `PAY` |
 | The pets | `critters.js` (first 54), `pets2.js` (the rest) | add new ones at the END of `pets2.js`, saves remember a pet by its number |
 | Golden bananas: how to earn them, packs, buying on or off | `gold.js` | `GOLD` |
 | Base skins | `house.js` | `cost` |
@@ -21,7 +21,7 @@ npx serve .
 | Monsters: models, eyes, how they move, what they say | `monsters.js` (the ant queen: `nest.js`) | `ACT`, `LID` |
 | Monster tricks | `tricks.js` | |
 | Crazy rounds: how often, which ones, how strong | `rounds.js` | `EVERY`, `CRAZY` |
-| The camera: photos, videos, selfie | `camera.js` | |
+| The camera: photos, videos, selfie, chest | `camera.js` (where its stands are: `mines.js`, `addHook`) | `MODES`, `TIMES` |
 | Pets with moving effects (bats, flames, rain) | `moves.js` | |
 | Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom) | |
 | How it looks: light, colors, glow | `shine.js` | |
