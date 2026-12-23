@@ -47,12 +47,12 @@
       } else if (g) {
         /* ---- on the floor: glide along it instead of bouncing ---- */
         const hard = -v.y * f; if (!me.grounded) { if (me.fall > .28) say('land'); me.normal.copy(g.normal); } me.grounded = true; me.surface = g.surface; me.normal.lerp(g.normal, ease(14, dt)).normalize(); me.coyote = .12; me.left = me.airJumps; me.fall = 0;
-        goal.copy(dir).multiplyScalar(speed); const k = ease((me.ice > 0 || g.surface && g.surface.ice) ? power > .08 ? 1.9 : .5 : power > .08 ? 13 : 10, dt); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; v.y = 0; p.x += v.x * dt; p.z += v.z * dt;
+        if (power <= .08 && !(me.ice > 0) && Math.hypot(v.x, v.z) < .25) v.x = v.z = 0; goal.copy(dir).multiplyScalar(speed); const k = ease((me.ice > 0 || g.surface && g.surface.ice) ? power > .08 ? 3.4 : 1.3 : power > .08 ? 15 : 24, dt); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; v.y = 0; p.x += v.x * dt; p.z += v.z * dt;
         const slope = clamp(-(v.x * me.normal.x + v.z * me.normal.z) / Math.max(.45, me.normal.y * f) * f, -9, 9); p.y += slope * dt + (top - p.y) * ease(15, dt);
         if (g.surface && g.surface.bounce) { v.y = g.surface.bounce * f; me.grounded = false; p.y += .05 * f; say('boing'); } else if (me.bounce && hard > 4.2) { v.y = Math.min(10.5, hard * .72) * f; me.grounded = false; me.coyote = 0; p.y += .05 * f; say('boing'); }
       } else {
         /* ---- in the air ---- */
-        me.grounded = false; me.fall += dt; if (power > .08) { const h = Math.hypot(v.x, v.z), k = ease(h > speed + .5 ? 1.6 : 4.2, dt), m = Math.max(speed, Math.min(h, me.sprint * 1.9)); goal.copy(dir).multiplyScalar(m); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; } v.y = clamp(v.y - me.gravity * (v.y * f < 0 ? 1.2 : 1) * dt, -20, 20); const l = v.length() * dt, n = Math.max(1, Math.ceil(l / .16)); for (let i = 0; i < n; i++) { p.addScaledVector(v, dt / n); if (n > 1) squeeze(); } me.normal.lerp(UP, ease(6, dt));
+        me.grounded = false; me.fall += dt; if (power > .08) { const h = Math.hypot(v.x, v.z), k = ease(h > speed + .5 ? 1.6 : 4.2, dt), m = Math.max(speed, Math.min(h, me.sprint * 1.9)); goal.copy(dir).multiplyScalar(m); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; } else if (me.stun <= 0 && me.wallLock <= 0) { const k = Math.exp(-2.6 * dt); v.x *= k; v.z *= k; } v.y = clamp(v.y - me.gravity * (v.y * f < 0 ? 1.2 : 1) * dt, -20, 20); const l = v.length() * dt, n = Math.max(1, Math.ceil(l / .16)); for (let i = 0; i < n; i++) { p.addScaledVector(v, dt / n); if (n > 1) squeeze(); } me.normal.lerp(UP, ease(6, dt));
       }
       if (me.pull.lengthSq() > 0) p.addScaledVector(me.pull, dt);
       squeeze();
@@ -63,6 +63,8 @@
         const h = me.hands[me.side]; if (me.state === 'climb') { const n = side.copy(me.wall).setY(0).normalize(), across = V().crossVectors(UP, n); plant(h, probe.copy(p).addScaledVector(across, h.side * .27).addScaledVector(UP, .30 + Math.max(0, me.velocity.y * f) * .13).addScaledVector(n, .2), goal.copy(n).negate(), 1.5, .07); } else { const r = V(-dir.z, 0, dir.x); plant(h, probe.copy(p).addScaledVector(r, h.side * .30).addScaledVector(dir, .42 + me.moved * .035), DOWN, 1.9, .06); } }
       for (const h of me.hands) { h.k = Math.min(1, h.k + dt * 7); const e = h.k * h.k * (3 - 2 * h.k); if (h.k < 1) h.at.lerpVectors(h.from, h.to, e).addScaledVector(h.n, Math.sin(e * Math.PI) * .16); else if (h.at.distanceTo(p) > 1.7 || me.state === 'air' || me.state === 'idle') { const r = side.set(-me.facing.z, 0, me.facing.x); goal.copy(p).addScaledVector(r, h.side * .36).addScaledVector(me.facing, .34).addScaledVector(UP, me.state === 'air' ? -.1 : -.93); h.at.lerp(goal, ease(16, dt)); h.n.lerp(UP, ease(10, dt)); } }
     };
+    // jump at a wall and hold on to it
+    me.cling = (n) => { me.wall.copy(n); me.climbT = .5; me.wallLock = 0; me.grounded = false; me.coyote = 0; me.position.y += .14 * f; me.velocity.copy(n).multiplyScalar(-4); me.velocity.y += 2 * f; say('grab'); };
     me.shove = (vel, stun) => { me.velocity.copy(vel); me.grounded = false; me.climbT = 0; me.wallLock = .5; me.coyote = 0; me.stun = stun || 0; me.position.y += .08 * f; };
     return me;
   };

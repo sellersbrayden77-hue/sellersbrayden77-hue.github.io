@@ -25,13 +25,17 @@ npx serve .
 | Pets with moving effects (bats, flames, rain) | `moves.js` | |
 | Maps | `colony.js` (caves), `open.js` (shop, sky, bedroom), `xmas.js` (snow globe) | |
 | How it looks: light, colors, glow | `shine.js` | |
-| How moving feels in VR: walking with the left thumbstick, push strength, top speed, sliding, arm length | `mines.js`, `loco.js` | `PUSH`, `LEGS`, `ARMS`, and `fade`, `flat` in `loco.js` |
+| How moving feels in VR: walking with the left thumbstick (off at the start), push strength, top speed, sliding, arm length | `mines.js`, `loco.js` | `PUSH`, `LEGS`, `ARMS`, and `fade`, `flat` in `loco.js` |
 | How big your hands are, and the hand itself | `mines.js`, `sculpt.js` | `HAND`, `sculptHand` |
 | Sounds and how loud each one is | `audio.js`, `sounds.js` | |
 | Public servers, rooms with a code | `crew.js` | `LOOK`, `MOST` |
 | Voice chat | `voice.js` | |
 | Trading and gifts | `trade.js` | |
 | Shop prices (cyborg, next map, plungers), how long pets stay dizzy, how long an arm takes to grow back | `mines.js` | `PAID`, `PLUNGERS`, `STUN`, `ARM` |
+| Plungers: reach, how far one pull goes, how hard you fly off | `mines.js` | `PLUG` |
+| Inventory: what you can hold | `mines.js`, `menu.js` | `items`, page `bag` |
+| Limited Christmas clothes in the winter room | `xgear.js` | |
+| Dev code and dev menu (take it out before real money is on) | `mines.js`, `menu.js` | `dev`, `DEVMARK` |
 | The cyborg set, the bat, the plungers (models) | `cyborg.js` | |
 | Christmas gadgets and how many candy canes there are | `gadgets.js`, `mines.js` | `GADGETS`, `CANES` |
 | The Christmas map | `xmas.js` | |

@@ -78,7 +78,7 @@
     function iterative(start, radius, move, precision, singleHand) {
       const a = collisionsSphereCast(start, radius * precision, move, precision);
       if (a) {
-        me.hitNormal.copy(a.hit.normal); const first = a.end, s = a.hit.surface, slip = me.ice > 0 ? .85 : s && s.slip !== undefined ? s.slip : (singleHand ? .001 : p.defaultSlideFactor);
+        me.hitNormal.copy(a.hit.normal); const first = a.end, s = a.hit.surface, slip = me.ice > 0 ? .4 : s && s.slip !== undefined ? s.slip : (singleHand ? .001 : p.defaultSlideFactor);
         const goal = start.clone().add(move), slide = goal.clone().sub(first).projectOnPlane(a.hit.normal).multiplyScalar(slip);
         const b = collisionsSphereCast(first, radius, slide, precision * precision); if (b) return b.end;
         const from = slide.add(first), c = collisionsSphereCast(from, radius, goal.sub(from), precision * precision * precision); if (c) return c.end;
@@ -104,7 +104,7 @@
       const both = (hitNow.get(L) || L.touching) && (hitNow.get(R) || R.touching), move = first.get(L).clone().add(first.get(R));
       if (both) move.multiplyScalar(.5);                      // two hands share the work
       // your speed from before the hand landed fades out fast, and the hands glide along with it
-      if (floor && me.carry.lengthSq() > .01) { const glide = me.carry.clone().multiplyScalar(dt); move.add(glide); for (const h of [L, R]) if (hitNow.get(h)) h.last.add(glide); me.carry.multiplyScalar(Math.exp(-(me.ice > 0 ? 1 : p.fade) * dt)); } else me.carry.set(0, 0, 0);
+      if (floor && me.carry.lengthSq() > .01) { const glide = me.carry.clone().multiplyScalar(dt); move.add(glide); for (const h of [L, R]) if (hitNow.get(h)) h.last.add(glide); me.carry.multiplyScalar(Math.exp(-(me.ice > 0 ? 6 : p.fade) * dt)); } else me.carry.set(0, 0, 0);
       const want = me.position.clone().add(move).sub(me.lastHeadPosition), head = iterative(me.lastHeadPosition, p.headRadius, want, p.defaultPrecision, false);
       if (head) move.copy(head).sub(me.position);
       me.position.add(move); me.lastHeadPosition.copy(me.position);
