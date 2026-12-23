@@ -28,7 +28,7 @@
   /* ---- LIFE: what every monster does with its whole body. It leans into turns, ducks before it jumps at you, stretches, trembles and jumps for joy ----
      o.life = the part that moves (else all of it), feet = how far the feet are below its middle */
   // what it does when it thinks nobody is looking (a = seconds since it started)
-  const ACT = {
+  const ACT = window.MON_MOVES = {
     preen: (a, t) => ({ pit: .10 + Math.sin(t * 9) * .09, rol: Math.sin(t * 4.5) * .10, sq: Math.sin(t * 9) * .04 }), sniff: (a, t) => ({ pit: .24 + Math.sin(t * 14) * .05, look: Math.sin(a * 2.4) * .7 }), disco: (a, t) => ({ hop: Math.abs(Math.sin(t * 6.2)) * .34, rol: Math.sin(t * 6.2) * .24, look: Math.round(a * 1.97) * .8 % 6.28, sq: Math.cos(t * 12.4) * .07 }),
     itch: (a, t) => ({ rol: Math.sin(t * 24) * .17, sq: .10, look: Math.sin(t * 12) * .10 }), scrub: (a, t) => ({ look: Math.sin(t * 5) * .6, z: Math.sin(t * 5) * .22, pit: .12, sq: .06 }), spin: (a) => ({ look: a * 5.2, rol: .16 }), strut: (a, t) => ({ pit: Math.max(0, Math.sin(t * 7)) * .42, hop: Math.max(0, Math.cos(t * 7)) * .12 }), loop: (a, t) => ({ look: a * 2.6, rol: .34, hop: Math.sin(a * 2.2) * .4 }),
     dust: (a, t) => ({ z: Math.sin(t * 4.2) * .55, pit: Math.cos(t * 4.2) * .07 }), sneeze: (a) => { const u = a % 1.45; return u < 1.0 ? { sq: -.16 * u, pit: -.30 * u } : { sq: .24, pit: .34, z: .25, hop: u < 1.2 ? .25 : 0 }; }

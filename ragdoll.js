@@ -1,6 +1,6 @@
-/* RAGDOLL: 8 points tied together that fall, bounce and flop. Used by you, the AI monkeys and your friends.
+/* RAGDOLL: 8 points tied together that fall, bounce and flop. Used by you and the other players.
    const doll = createRagdoll(THREE, W);  doll.start(headPosition, yaw, push);  every frame: doll.step(dt, gravity);  doll.pose(monkey, dt);
-   points: 0 head, 1 chest, 2 belly, 3 spring foot, 4 + 5 left arm, 6 + 7 right arm */
+   points: 0 head, 1 chest, 2 belly, 3 the bottom, 4 + 5 left arm, 6 + 7 right arm */
 (function () {
   'use strict';
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = V(0, 1, 0), rand = (a, b) => a + Math.random() * (b - a);
@@ -21,7 +21,7 @@
     };
     // hang a monkey on the points
     const mtx = new T.Matrix4(), up = V(), x = V(), z = V();
-    me.pose = (mk, dt) => { const g = mk.group; up.copy(p[0]).sub(p[2]).normalize(); x.copy(p[4]).sub(p[6]); x.addScaledVector(up, -x.dot(up)).normalize(); z.crossVectors(x, up); mk.mixer.timeScale = .3; mk.update(dt); g.quaternion.setFromRotationMatrix(mtx.makeBasis(x, up, z)); g.position.copy(p[0]).addScaledVector(up, -1.0); g.updateMatrixWorld(true); mk.reach('L', p[5], { curl: .5 }); mk.reach('R', p[7], { curl: .5 }); mk.setBase(p[3], 0); };
+    me.pose = (mk, dt) => { const g = mk.group; up.copy(p[0]).sub(p[2]).normalize(); x.copy(p[4]).sub(p[6]); x.addScaledVector(up, -x.dot(up)).normalize(); z.crossVectors(x, up); mk.mixer.timeScale = .3; mk.update(dt); g.quaternion.setFromRotationMatrix(mtx.makeBasis(x, up, z)); g.position.copy(p[0]).addScaledVector(up, -1.0); g.updateMatrixWorld(true); mk.reach('L', p[5], { curl: .5 }); mk.reach('R', p[7], { curl: .5 }); };
     return me;
   };
 })();

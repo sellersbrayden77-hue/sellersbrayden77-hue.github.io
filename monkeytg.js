@@ -1,21 +1,19 @@
 /* =====================================================================
-   MONKEYTG  -  simple goofy monkey on a spring, player model for three.js
+   MONKEYTG  -  simple goofy monkey without legs, player model for three.js
    Works with the plain <script> three.js builds (r128 up to r159) and
    with modules too. No files to load, so it runs from a local .html.
 
    QUICK START
      const monkey = createMonkeyTG(THREE);
-     scene.add(monkey.group);          // he faces +Z, feet at y = 0
+     scene.add(monkey.group);          // he faces +Z, the floor is at y = 0 and the middle of his head at y = 1
      monkey.play('Run');               // Idle Walk Run Jump Fall Climb Tag ChestBeat
      monkey.update(dt);                // every frame, dt in seconds
 
    PLAYER STUFF
      monkey.setFur('#e2574c');         // change fur color
-     monkey.setTrim('#39c46b');        // change spring-foot color
      monkey.setFirstPerson(true);      // hides his head so the camera can sit there
      monkey.eyePosition(vec3);         // world spot for a first-person camera
      monkey.reach('L', point);         // after update(): puts a hand on a world point
-     monkey.setBase(point);           // after update(): puts his spring foot on a world point
      monkey.setFace(picture);         // image, canvas or video, already loaded: sticks it on his face
      monkey.setHat(false);            // banana hat on or off
      monkey.setArm('L', false);       // that arm is gone. true = it grew back
@@ -42,8 +40,7 @@
     const C = {
       face: srgb('#ffdcb0'), lip: srgb('#ffb39a'), hand: srgb('#e39a68'), handDk: srgb('#c97f52'),
       white: srgb('#fffdf4'), black: srgb('#1c1620'), brow: srgb('#3a2430'), mouth: srgb('#5a1626'), tongue: srgb('#ff6f91'),
-      tooth: srgb('#fff6dc'), gold: srgb('#ffc21f'), peel: srgb('#ffd92e'), peelIn: srgb('#fff3b8'), stem: srgb('#6b4a22'),
-      steel: srgb('#c9d2dc'), steelDk: srgb('#8d9aa8'), sole: srgb('#2b2a33')
+      tooth: srgb('#fff6dc'), gold: srgb('#ffc21f'), peel: srgb('#ffd92e'), peelIn: srgb('#fff3b8'), stem: srgb('#6b4a22')
     };
     // Fur is stored as light/dark steps so one color change recolors all of him.
     const F = LINEAR
@@ -53,8 +50,7 @@
     /* ---------- skeleton (bind pose, metres, L = +X) ---------- */
     const BONES = [
       ['Hips', null, 0, .60, -.08], ['Spine', 'Hips', 0, .74, -.07], ['Chest', 'Spine', 0, .94, -.03],
-      ['Neck', 'Chest', 0, 1.20, .04], ['Head', 'Neck', 0, 1.28, .08],
-      ['Base', 'Hips', 0, 0, -.08]                       // the spring's foot
+      ['Neck', 'Chest', 0, 1.20, .04], ['Head', 'Neck', 0, 1.28, .08]
     ];
     const SIDE = [
       ['UpperArm', 'Chest', .325, 1.08, -.01], ['LowerArm', 'UpperArm', .590, .765, -.03],
@@ -65,6 +61,7 @@
     for (const [S, s] of [['L', 1], ['R', -1]])
       for (const [n, p, x, y, z] of SIDE) BONES.push([n + '_' + S, shared[p] ? p : p + '_' + S, x * s, y, z]);
 
+    const SIZE = .90, HEAD_Y = 1.45, FLOOR = HEAD_Y - 1 / SIZE;      // FLOOR = where the floor is, measured in the size he was built in
     const bones = {}, bind = {}, boneList = [], boneIx = {};
     for (const [n, p, x, y, z] of BONES) {
       const b = new THREE.Bone();
@@ -158,46 +155,15 @@
         { n: o.n, col: o.col, s: o.s, f: o.f });
     }
 
-    // Box with its own axes
-    function box(mat, p, x, y, z, w, col, s) {
-      s = s || 1; const P = V(...p), X = V(...x), Y = V(...y), Z = V(...z);
-      const c = (i, j, k) => { const q = P.clone().addScaledVector(X, i).addScaledVector(Y, j).addScaledVector(Z, k); return { v: [q.x * s, q.y, q.z], w: wOf(w) }; };
-      const I = [P.x * s, P.y, P.z];
-      const quad = (a, b, d, e) => { tri(mat, a, b, d, I, col); tri(mat, a, d, e, I, col); };
-      for (const g of [-1, 1]) {
-        quad(c(g, -1, -1), c(g, 1, -1), c(g, 1, 1), c(g, -1, 1));
-        quad(c(-1, g, -1), c(1, g, -1), c(1, g, 1), c(-1, g, 1));
-        quad(c(-1, -1, g), c(1, -1, g), c(1, 1, g), c(-1, 1, g));
-      }
-    }
-
     /* ================= THE MONKEY ================= */
-    const H = 'Head', TRIM = [1, 1, 1], trimAt = [];
-    const trimmed = (fn) => { const from = bufs.Details.c.length; fn(); trimAt.push([from, bufs.Details.c.length]); };
+    const H = 'Head';
 
     /* ---- body: one simple egg with a belly ---- */
     // (sculpted below, together with the head, the arms and the big hands: one smooth skin, no pieces)
     const FUR = [], SKIN = [], blob = (l, p, r, w, col, s, soft) => l.push({ kind: 'round', col, s: r, w: wOf(w), soft, m: new THREE.Matrix4().makeTranslation(p[0] * (s || 1), p[1], p[2]) }), limb_ = (l, a, b, r, q, w, col, s, soft) => l.push({ kind: 'limb', a: [a[0] * s, a[1], a[2]], b: [b[0] * s, b[1], b[2]], r, q, col, soft, w: wOf(w) });
     const GREY = new THREE.Color(F.main, F.main, F.main), DEEP = new THREE.Color(F.dark, F.dark, F.dark), tone = (c) => new THREE.Color(...c);
-    blob(FUR, [0, .70, -.06], [.300, .27, .245], { Hips: .5, Spine: .5 }, GREY); blob(FUR, [0, .88, -.04], [.325, .27, .240], { Spine: .5, Chest: .5 }, GREY); blob(FUR, [0, 1.06, -.01], [.310, .20, .205], 'Chest', GREY); limb_(FUR, [0, 1.17, .02], [0, 1.30, .05], .15, .13, { Chest: .5, Neck: .5 }, GREY, 1); blob(FUR, [0, .50, -.08], [.19, .10, .17], 'Hips', DEEP);
+    blob(FUR, [0, .70, -.06], [.300, .27, .245], { Hips: .5, Spine: .5 }, GREY); blob(FUR, [0, .88, -.04], [.325, .27, .240], { Spine: .5, Chest: .5 }, GREY); blob(FUR, [0, 1.06, -.01], [.310, .20, .205], 'Chest', GREY); limb_(FUR, [0, 1.17, .02], [0, 1.30, .05], .15, .13, { Chest: .5, Neck: .5 }, GREY, 1); blob(FUR, [0, .565, -.065], [.235, .165, .205], 'Hips', GREY);
     blob(SKIN, [0, .80, .055], [.225, .27, .165], { Spine: .7, Chest: .3 }, tone(C.face));
-
-    /* ---- robot spring ---- */
-    trimmed(() => loft('Details', [{ p: [0, .425, -.08], a: .165, b: .165, w: 'Hips' }, { p: [0, .455, -.08], a: .185, b: .185, w: 'Hips' }, { p: [0, .500, -.08], a: .185, b: .180, w: 'Hips' }], { n: 12, phase: .5, col: TRIM }));
-    {
-      const turns = 3.5, K = 36, R = .118, y0 = .075, y1 = .435, at = (i) => { const t = i / K, a = t * turns * Math.PI * 2; return { p: [Math.cos(a) * R, y0 + (y1 - y0) * t, -.08 + Math.sin(a) * R], a: .023, b: .023, w: { Hips: t, Base: 1 - t } }; };
-      loft('Details', Array.from({ length: K + 1 }, (_, i) => at(i)), { n: 5, f: [0, 1, 0], col: (m, n) => n.y < -.2 ? C.steelDk : C.steel });
-    }
-    trimmed(() => loft('Details', [{ p: [0, .028, -.08], a: .185, b: .185, w: 'Base' }, { p: [0, .060, -.08], a: .185, b: .185, w: 'Base' }, { p: [0, .092, -.08], a: .135, b: .135, w: 'Base' }], { n: 12, phase: .5, col: TRIM }));
-    loft('Details', [{ p: [0, 0, -.08], a: .165, b: .165, w: 'Base' }, { p: [0, .030, -.08], a: .180, b: .180, w: 'Base' }], { n: 12, phase: .5, col: C.sole });
-    // TG on the front of the collar
-    {
-      const by = .500, bz = .135, px = .0085, L = { T: ['111', '010', '010', '010', '010'], G: ['111', '100', '101', '101', '111'] };
-      loft('Details', [{ p: [0, by, bz - .05], a: .078, b: .078, w: 'Hips' }, { p: [0, by, bz], a: .078, b: .078, w: 'Hips' }, { p: [0, by, bz + .012], a: .066, b: .066, w: 'Hips' }], { n: 8, f: [0, 1, 0], phase: .5, col: (m, n) => n.z > .8 ? C.gold : mul(C.gold, .8) });
-      [['T', -.031], ['G', .031]].forEach(([ch, ox]) => L[ch].forEach((row, r) => [...row].forEach((b, c) => {
-        if (b === '1') box('Details', [ox + (c - 1) * px * 2, by + (2 - r) * px * 2, bz + .013], [px, 0, 0], [0, px, 0], [0, 0, .005], 'Hips', C.black);
-      })));
-    }
 
     /* ---- head ---- */
     blob(FUR, [0, 1.45, .045], [.246, .250, .190], H, GREY);
@@ -232,8 +198,9 @@
 
     /* ---------- skinned meshes ---------- */
     const group = new THREE.Group(); group.name = 'MonkeyTG';
-    group.add(bones.Hips); group.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(boneList), meshes = {}, mats = {};
+    // EVERYBODY IS THE SAME SIZE: his head is exactly where the player looks from, 1 above the floor, and his round bottom hangs just over the floor
+    const root_ = new THREE.Group(); root_.scale.setScalar(SIZE); root_.position.y = 1 - HEAD_Y * SIZE; group.add(root_); root_.add(bones.Hips); group.updateMatrixWorld(true);
+    const BIND = root_.matrixWorld.clone(), skeleton = new THREE.Skeleton(boneList), meshes = {}, mats = {};
     let tris = 0;
     const skins = root.MONKEY_SKINS || (root.MONKEY_SKINS = { Fur: sculpt(FUR, { cell: .034, k: .10, ao: .14, bones: boneIx, bend: .045 }), Details: sculpt(SKIN, { cell: .0205, k: .03, ao: .07, bones: boneIx, bend: .022 }) });
     const share = (o, own) => { const g = new THREE.BufferGeometry(); for (const k in o.attributes) g.setAttribute(k, k === own ? new THREE.BufferAttribute(KIT.color.slice(), 3) : o.attributes[k]); g.setIndex(o.index); return g; }, made = {};
@@ -250,7 +217,7 @@
       const m = mats[name] = new THREE.MeshStandardMaterial(opt); m.name = 'MonkeyTG_' + name;
       const mesh = meshes[name] = new THREE.SkinnedMesh(g, m);
       mesh.name = 'MonkeyTG_' + name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-      mesh.bind(skeleton, new THREE.Matrix4()); group.add(mesh); tris += g.index.count / 3;
+      mesh.bind(skeleton, BIND); group.add(mesh); tris += g.index.count / 3;
     }
     // the face is a curved sheet wrapped on the front of his head, with a picture on it
     const faceCanvas = document.createElement('canvas'); faceCanvas.width = faceCanvas.height = 512;
@@ -270,21 +237,15 @@
       const opt = { map: faceTex, alphaTest: .5, roughness: .8, metalness: 0 }; if (REV < 129) opt.skinning = true;
       const m = mats.Face = new THREE.MeshStandardMaterial(opt); m.name = 'MonkeyTG_Face';
       const mesh = meshes.Face = new THREE.SkinnedMesh(g, m); mesh.name = 'MonkeyTG_Face'; mesh.frustumCulled = false; mesh.receiveShadow = true;
-      mesh.bind(skeleton, new THREE.Matrix4()); group.add(mesh); tris += ix.length / 3;
+      mesh.bind(skeleton, BIND); group.add(mesh); tris += ix.length / 3;
     }
     function setFace(pic) {
       const c = faceCanvas.getContext('2d'); c.clearRect(0, 0, 512, 512); c.drawImage(pic, 0, 0, 512, 512); faceTex.needsUpdate = true; return api;
     }
-    const baseTrim = KIT ? KIT.trim : new Float32Array(bufs.Details.c), trims = KIT ? KIT.trimAt : trimAt;
 
     function setFur(hex) {
       const k = F.main, c = srgb(hex); mats.Fur.color.setRGB(...c.map(v => Math.min(1, v / k)));
       return api;
-    }
-    function setTrim(hex) {
-      const c = srgb(hex), a = meshes.Details.geometry.attributes.color;
-      for (const [p, q] of trims) for (let i = p; i < q; i++) a.array[i] = baseTrim[i] * c[i % 3];
-      a.needsUpdate = true; return api;
     }
 
     /* ---------- posing + two-bone IK ---------- */
@@ -309,7 +270,7 @@
     }
     // G = group rotation, so poles given in his own space work wherever he is
     function ik(l, target, pole) {
-      const G = wq(group), sc = V(); group.matrixWorld.decompose(V(), new THREE.Quaternion(), sc);
+      const G = wq(root_), sc = V(); root_.matrixWorld.decompose(V(), new THREE.Quaternion(), sc);
       const la = l.la * sc.x, lb = l.lb * sc.x, S = wp(l.A), D = target.clone().sub(S), len = Math.max(Math.abs(la - lb) + .01, Math.min(D.length(), (la + lb) * .998));
       D.normalize(); const P = pole.clone().applyQuaternion(G); P.addScaledVector(D, -P.dot(D)).normalize();
       const ca = (la * la + len * len - lb * lb) / (2 * la * len), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
@@ -328,27 +289,21 @@
       bones['Thumb_' + S].quaternion.setFromAxisAngle(ax, th === undefined ? a * .35 : th);
     };
 
-    // moves the spring's foot to a world point; the coils stretch or squash to follow
-    function placeBase(point, pitch) {
-      bones.Hips.updateWorldMatrix(true, false);
-      bones.Base.position.copy(bones.Hips.worldToLocal(point.clone()));
-      setWorldQ(bones.Base, wq(group).multiply(new THREE.Quaternion().setFromEuler(E.set(pitch || 0, 0, 0))));
-    }
-
     // P = whole-body pose in his own space (metres)
     function pose(P) {
       for (const n in bones) { bones[n].quaternion.copy(qI); bones[n].scale.set(1, 1, 1); }
-      bones.Hips.position.set(P.hx || 0, P.hy, P.hz || 0);
+      bones.Hips.position.copy(bind.Hips);
       rot('Hips', P.hip || 0, P.hipY || 0, P.hipZ || 0); rot('Spine', P.spine || 0, P.spineY || 0, P.spineZ || 0); rot('Chest', P.chest || 0, P.chestY || 0, P.chestZ || 0);
       rot('Neck', P.neck || 0, (P.look || 0) * .4, 0); rot('Head', P.head || 0, (P.look || 0) * .6, P.tilt || 0);
       group.updateMatrixWorld(true);
+      // his head never leaves its spot: the player looks out of it. The body hangs under it
+      { const at = root_.worldToLocal(bones.Head.localToWorld(V(0, .17, -.035))); bones.Hips.position.x += (P.x || 0) - at.x; bones.Hips.position.y += HEAD_Y + (P.y || 0) - at.y; bones.Hips.position.z += .02 + (P.z || 0) - at.z; group.updateMatrixWorld(true); }
       for (const [S, s] of [['L', 1], ['R', -1]]) {
         const h = P['hand' + S];
-        ik(limb['arm' + S], V(h.p[0] * s, h.p[1], h.p[2]), V(...(h.pole || [.35 * s, .1, -1])));
+        ik(limb['arm' + S], root_.localToWorld(V(h.p[0] * s, h.p[1], h.p[2])), V(...(h.pole || [.55 * s, .1, -1])));
         const d = h.d || [0, -1, .05], p = h.palm || [0, -.05, -1];
         setHand(S, [d[0] * s, d[1], d[2]], [p[0] * s, p[1], p[2]]); curl(S, h.c === undefined ? 1.35 : h.c, h.c2 === undefined ? 1.45 : h.c2, h.th);
       }
-      placeBase(group.localToWorld(V(...(P.base || [0, 0, -.18]))), P.basePitch || 0);
     }
 
     /* ---------- animation clips ---------- */
@@ -364,91 +319,88 @@
       if (ph < duty) return { z: zf + (zb - zf) * ph / duty, y: 0, k: 0 };
       const k = (ph - duty) / (1 - duty); return { z: zb + (zf - zb) * ease(k), y: lift * sin(Math.PI * k), k };
     };
-    const hop = (ph, h) => h * Math.max(0, sin(ph * TAU));
-    const KN = .182;                       // wrist height when he stands on his knuckles
+    const KN = FLOOR + .165;               // wrist height when he stands on his knuckles
     const UPOUT = { c: .35, c2: .35 };
+    // x, y, z = how far his head moves from its spot. Everything else is angles, and where his hands are
     const POSES = {
-      Idle: [2.4, (t) => {                 // boings gently on the spring
-        const b = sin(t * TAU * 2);
+      Idle: [2.6, (t) => {                 // he breathes and looks around, both fists on the floor
+        const b = sin(t * TAU);
         return {
-          hy: .505 + b * .022, hz: -.17, hip: .24, spine: .12, chest: .08 + b * .02, neck: -.16, head: -.24 - b * .03, look: kf(t, .05, 0, .18, .32, .42, .32, .55, -.28, .78, -.28, .95, 0), tilt: .05 * sin(t * TAU),
-          handL: { p: [.40, KN, .36] }, handR: { p: [.38, KN, .30] }, base: [0, 0, -.20]
+          y: b * .010, hip: .20, spine: .10 + b * .02, chest: .06 + b * .03, neck: -.14, head: -.20 - b * .03, look: kf(t, .05, 0, .18, .32, .42, .32, .55, -.28, .78, -.28, .95, 0), tilt: .05 * sin(t * TAU),
+          handL: { p: [.43, KN, .24] }, handR: { p: [.42, KN, .19] }
         };
       }],
       Walk: [1.0, (t) => {
-        const hL = step(t, .6, .56, .10, .10), hR = step(t + .5, .6, .56, .10, .10), b = cos(t * TAU * 2);
+        const hL = step(t, .6, .44, -.06, .10), hR = step(t + .5, .6, .44, -.06, .10), b = cos(t * TAU * 2);
         return {
-          hx: -sin(t * TAU) * .02, hy: .52 + b * .025, hz: -.17, hip: .28, hipZ: sin(t * TAU) * .05, spine: .14, spineY: cos(t * TAU) * -.10, chest: .08, chestY: cos(t * TAU) * -.10, neck: -.18, head: -.26 + b * .04, tilt: .06 * sin(t * TAU),
-          handL: { p: [.36, KN + hL.y, hL.z], d: [0, -1, .05 - .5 * sin(Math.PI * hL.k)] }, handR: { p: [.36, KN + hR.y, hR.z], d: [0, -1, .05 - .5 * sin(Math.PI * hR.k)] },
-          base: [0, hop(t * 2 + .1, .07), -.22 + .06 * cos(t * TAU * 2)]
+          x: -sin(t * TAU) * .02, y: b * .018, hip: .26, hipZ: sin(t * TAU) * .08, spine: .12, spineY: cos(t * TAU) * -.12, chest: .08, chestY: cos(t * TAU) * -.12, neck: -.18, head: -.26 + b * .03, tilt: .05 * sin(t * TAU),
+          handL: { p: [.40, KN + hL.y, hL.z], d: [0, -1, .05 - .5 * sin(Math.PI * hL.k)] }, handR: { p: [.40, KN + hR.y, hR.z], d: [0, -1, .05 - .5 * sin(Math.PI * hR.k)] }
         };
       }],
-      Run: [.56, (t) => {                  // both arms pull, then the spring kicks
-        const hL = step(t + .04, .36, .74, .0, .26), hR = step(t - .06, .36, .74, .0, .26), a = t * TAU, g = sin(a - .6);
-        const H2 = (h) => ({ p: [.34, KN + h.y, h.z], d: [0, -1, .15 - .95 * sin(Math.PI * h.k) * (h.k < .75 ? 1 : .6)], c: 1.35 - .5 * sin(Math.PI * h.k), c2: 1.4 - .6 * sin(Math.PI * h.k) });
+      Run: [.56, (t) => {                  // both arms pull, the body swings after them
+        const hL = step(t + .04, .36, .56, -.16, .24), hR = step(t - .06, .36, .56, -.16, .24), a = t * TAU, g = sin(a - .6);
+        const H2 = (h) => ({ p: [.38, KN + h.y, h.z], d: [0, -1, .15 - .95 * sin(Math.PI * h.k) * (h.k < .75 ? 1 : .6)], c: 1.35 - .5 * sin(Math.PI * h.k), c2: 1.4 - .6 * sin(Math.PI * h.k) });
         return {
-          hy: .545 + .06 * sin(a + 2.4), hz: -.18 + .04 * cos(a), hip: .46 + .20 * g, spine: .14 - .14 * g, chest: .08 - .10 * g, neck: -.26, head: -.36 - .06 * g,
-          handL: H2(hL), handR: H2(hR), base: [0, hop(t + .02, .16), -.34 - .14 * cos(a)], basePitch: .45 * Math.max(0, sin(a))
+          y: .035 * sin(a + 2.4), z: .03 * cos(a), hip: .42 + .20 * g, spine: .14 - .10 * g, chest: .08 - .08 * g, neck: -.26, head: -.34 - .06 * g,
+          handL: H2(hL), handR: H2(hR)
         };
       }],
-      Jump: [.62, (t) => {                 // squash the spring, shove the ground, boing
+      Jump: [.62, (t) => {                 // ducks, shoves the ground, both hands up
         const c = kf(t, 0, 0, .28, 1, .48, 0), u = kf(t, .30, 0, .62, 1), up = kf(t, .52, 0, 1, 1);
-        const h = (s, y, z) => ({ p: [.38 + .18 * up, KN + .02 * u + y * up, z - .32 * u * (1 - up) + .06 * up], d: [.25 * up, -1 + 1.9 * up, .05 + .35 * up], palm: [-.2 * up, -.05, -1 + 1.9 * up], c: 1.35 - up, c2: 1.45 - 1.1 * up, pole: [(.35 + .55 * up) * s, .1 - .8 * up, -1 + .7 * up] });
+        const h = (s, y, z) => ({ p: [.42 + .14 * up, KN + .02 * u + y * up, z - .32 * u * (1 - up) + .06 * up], d: [.25 * up, -1 + 1.9 * up, .05 + .35 * up], palm: [-.2 * up, -.05, -1 + 1.9 * up], c: 1.35 - up, c2: 1.45 - 1.1 * up, pole: [(.55 + .35 * up) * s, .1 - .8 * up, -1 + .7 * up] });
         return {
-          hy: .505 - .13 * c + .16 * u, hz: -.17 - .03 * c + .08 * u, hip: .24 + .18 * c - .16 * u, spine: .12 - .08 * u, chest: .08 - .18 * u, neck: -.16, head: -.24 - .10 * c,
-          handL: h(1, 1.02, .36), handR: h(-1, .94, .32), base: [0, .02 * u, -.20 - .06 * u], basePitch: .25 * u
+          y: -.08 * c + .05 * u, hip: .20 + .18 * c - .16 * u, spine: .12 - .08 * u, chest: .08 - .18 * u, neck: -.16, head: -.22 - .10 * c,
+          handL: h(1, .72, .24), handR: h(-1, .66, .20)
         };
       }],
       Fall: [.8, (t) => {
         const a = t * TAU, w = sin(a), v = cos(a);
         return {
-          hy: .665 + .01 * v, hz: -.09, hip: .08 + .03 * w, spine: .04, chest: -.10 + .03 * v, neck: -.14, head: -.20, tilt: .08 * w,
-          handL: { p: [.56 + .05 * w, 1.24 + .07 * v, .40 + .06 * w], d: [.25, .9, .4], palm: [-.2, -.05, .9], ...UPOUT, pole: [.9, -.7, -.3] },
-          handR: { p: [.56 - .05 * w, 1.16 - .07 * v, .44 - .06 * w], d: [.25, .9, .4], palm: [-.2, -.05, .9], ...UPOUT, pole: [-.9, -.7, -.3] },
-          base: [.03 * w, .02 + .03 * v, -.22 + .05 * w], basePitch: .3 + .1 * w
+          y: .008 * v, hip: .06 + .06 * w, hipZ: .05 * v, spine: .04, chest: -.08 + .03 * v, neck: -.12, head: -.16, tilt: .06 * w,
+          handL: { p: [.60 + .04 * w, 1.26 + .07 * v, .30 + .06 * w], d: [.25, .9, .4], palm: [-.2, -.05, .9], ...UPOUT, pole: [.9, -.7, -.3] },
+          handR: { p: [.60 - .04 * w, 1.18 - .07 * v, .34 - .06 * w], d: [.25, .9, .4], palm: [-.2, -.05, .9], ...UPOUT, pole: [-.9, -.7, -.3] }
         };
       }],
       Climb: [1.1, (t) => {                // wall is at z = +0.52
         const g = (ph, hi, lo, back) => { ph = ((ph % 1) + 1) % 1; if (ph < .6) return { y: hi + (lo - hi) * ph / .6, k: 0, o: 0 }; const k = (ph - .6) / .4; return { y: lo + (hi - lo) * ease(k), k, o: back * sin(Math.PI * k) }; };
-        const L = g(t, 1.62, 1.06, .16), R = g(t + .5, 1.62, 1.06, .16), a = cos(t * TAU);
-        const H2 = (h) => ({ p: [.34, h.y, .43 - h.o], d: [0, 1, .22], palm: [0, -.22, 1], c: .55 + .2 * sin(Math.PI * h.k), c2: .75, th: .2 });
+        const L = g(t, 1.66, 1.12, .16), R = g(t + .5, 1.66, 1.12, .16), a = cos(t * TAU);
+        const H2 = (h) => ({ p: [.36, h.y, .43 - h.o], d: [0, 1, .22], palm: [0, -.22, 1], c: .55 + .2 * sin(Math.PI * h.k), c2: .75, th: .2 });
         return {
-          hx: .03 * a, hy: .66 + .015 * cos(t * TAU * 2), hz: -.14, hip: .10, hipZ: .06 * a, spine: .04, chest: -.02, chestZ: -.10 * a, chestY: -.12 * a, neck: -.18, head: -.28, look: .12 * a,
-          handL: { ...H2(L), pole: [.55, -1, -.35] }, handR: { ...H2(R), pole: [-.55, -1, -.35] }, base: [-.05 * a, .10 + .03 * a, -.08], basePitch: -.25
+          x: .03 * a, y: .012 * cos(t * TAU * 2), hip: .10, hipZ: .12 * a, spine: .04, chest: -.02, chestZ: -.08 * a, chestY: -.12 * a, neck: -.18, head: -.28, look: .12 * a,
+          handL: { ...H2(L), pole: [.55, -1, -.35] }, handR: { ...H2(R), pole: [-.55, -1, -.35] }
         };
       }],
       Tag: [.55, (t) => {                  // lunges and slaps with his right hand
         const w = kf(t, 0, 0, .25, 1, .45, 0), h = kf(t, .22, 0, .46, 1, .62, 1, 1, 0), m = Math.max(w, h);
         return {
-          hy: .505 - .03 * w + .02 * h, hz: -.17 + .14 * h - .04 * w, hip: .24 + .14 * h - .06 * w, spine: .12, spineY: .22 * h - .18 * w, chest: .08, chestY: .30 * h - .30 * w, neck: -.16, head: -.24, look: -.35 * h + .3 * w,
-          handL: { p: [.40, KN, .40] },
-          handR: { p: [.38 + .22 * w - .22 * h, KN + .62 * w + .78 * h, .30 - .20 * w + .84 * h], d: [.1 * w, -1 + .9 * w + 1.25 * h, .05 + .55 * w + .95 * h], palm: [-.3 * w - .1 * h, -.05 - .7 * h, -1 + w + 1.4 * h], c: 1.35 - 1.2 * m, c2: 1.45 - 1.3 * m, th: .1, pole: [-.35 - .65 * m, .1 - .7 * m, -1 + .75 * m] },
-          base: [0, 0, -.18]
+          z: .06 * h - .02 * w, hip: .20 + .14 * h - .06 * w, spine: .12, spineY: .22 * h - .18 * w, chest: .08, chestY: .30 * h - .30 * w, neck: -.16, head: -.22, look: -.35 * h + .3 * w,
+          handL: { p: [.43, KN, .26] },
+          handR: { p: [.42 + .18 * w - .24 * h, KN + .46 * w + .56 * h, .22 - .20 * w + .52 * h], d: [.1 * w, -1 + .9 * w + 1.25 * h, .05 + .55 * w + .95 * h], palm: [-.3 * w - .1 * h, -.05 - .7 * h, -1 + w + 1.4 * h], c: 1.35 - 1.2 * m, c2: 1.45 - 1.3 * m, th: .1, pole: [-.55 - .45 * m, .1 - .7 * m, -1 + .75 * m] }
         };
       }],
       ChestBeat: [1.9, (t) => {
         const u = kf(t, 0, 0, .18, 1, .84, 1, 1, 0), b = u > .98 ? 1 : 0, ph = (t - .2) * 1.9 * 5.2 * TAU / 2, l = b * Math.max(0, sin(ph)), r = b * Math.max(0, -sin(ph));
-        const H2 = (k, z, s) => ({ p: [.38 + (.27 - .38) * u + .20 * k * u, KN + (.93 - KN) * u + .05 * k, z + (.34 - z) * u + .13 * k * u], d: [-.75 * u, -1 + 1.15 * u, .05 + .10 * u], palm: [.12 * u, -.05, -1 + .02 * u], c: 1.35, c2: 1.45, pole: [(.35 + .65 * u) * s, .1 - .5 * u, -1 + .7 * u] });
+        const H2 = (k, z, s) => ({ p: [.42 + (.27 - .42) * u + .20 * k * u, KN + (.95 - KN) * u + .05 * k, z + (.36 - z) * u + .13 * k * u], d: [-.75 * u, -1 + 1.15 * u, .05 + .10 * u], palm: [.12 * u, -.05, -1 + .02 * u], c: 1.35, c2: 1.45, pole: [(.55 + .45 * u) * s, .1 - .5 * u, -1 + .7 * u] });
         return {
-          hy: .505 + .11 * u + .015 * (l + r), hz: -.17 + .08 * u, hip: .24 - .24 * u, spine: .12 - .14 * u, spineY: .08 * (l - r), chest: .08 - .16 * u, chestY: .10 * (l - r), neck: -.16 + .06 * u, head: -.24 + .06 * u, tilt: .08 * (l - r),
-          handL: H2(l, .36, 1), handR: H2(r, .30, -1), base: [0, 0, -.16]
+          y: .03 * u + .012 * (l + r), hip: .20 - .20 * u, spine: .12 - .14 * u, spineY: .08 * (l - r), chest: .08 - .16 * u, chestY: .10 * (l - r), neck: -.16 + .06 * u, head: -.22 + .06 * u, tilt: .08 * (l - r),
+          handL: H2(l, .24, 1), handR: H2(r, .19, -1)
         };
       }]
     };
     const LOOP = { Idle: 1, Walk: 1, Run: 1, Fall: 1, Climb: 1 };
     const clips = KIT ? KIT.clips : {}, names = Object.keys(POSES);
     if (!KIT) for (const n of names) {
-      const [dur, fn] = POSES[n], K = Math.max(12, Math.round(dur * (n === 'ChestBeat' ? 30 : 24))), times = [], q = {}, hp = [], bp = [];
+      const [dur, fn] = POSES[n], K = Math.max(12, Math.round(dur * (n === 'ChestBeat' ? 30 : 24))), times = [], q = {}, hp = [];
       for (const b in bones) q[b] = [];
       for (let i = 0; i <= K; i++) {
-        pose(fn(i / K)); times.push(i / K * dur); hp.push(...bones.Hips.position.toArray()); bp.push(...bones.Base.position.toArray());
+        pose(fn(i / K)); times.push(i / K * dur); hp.push(...bones.Hips.position.toArray());
         for (const b in q) {
           const a = bones[b].quaternion.toArray(), o = q[b], m = o.length;       // keep neighbours on the short way round
           if (m && a[0] * o[m - 4] + a[1] * o[m - 3] + a[2] * o[m - 2] + a[3] * o[m - 1] < 0) for (let k = 0; k < 4; k++) a[k] = -a[k];
           o.push(...a);
         }
       }
-      const tr = [new THREE.VectorKeyframeTrack('Hips.position', times, hp), new THREE.VectorKeyframeTrack('Base.position', times, bp)];
+      const tr = [new THREE.VectorKeyframeTrack('Hips.position', times, hp)];
       for (const b in q) tr.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', times, q[b]));
       clips[n] = new THREE.AnimationClip(n, dur, tr);
     }
@@ -456,7 +408,7 @@
     for (const [n, p] of BONES) { bones[n].quaternion.copy(qI); bones[n].scale.set(1, 1, 1); bones[n].position.copy(bind[n]); if (p) bones[n].position.sub(bind[p]); }
     group.updateMatrixWorld(true);
 
-    if (!KIT) root.MONKEY_KIT = Object.assign(made, { color: made.Details.attributes.color.array.slice(), trim: baseTrim, trimAt, clips });
+    if (!KIT) root.MONKEY_KIT = Object.assign(made, { color: made.Details.attributes.color.array.slice(), clips });
 
     /* ---------- playback ---------- */
     const mixer = new THREE.AnimationMixer(group), actions = {};
@@ -488,7 +440,7 @@
       group, bones, skeleton, meshes, materials: mats, clips, mixer, actions, names, triangles: tris,
       height: 1.35, radius: .42, speed: { Walk: .46 / .6, Run: .74 / (.36 * .56), Climb: .56 / (.6 * 1.1) },
       get current() { return current; }, onFinished: null,
-      play, setFur, setTrim, setFace,
+      play, setFur, setFace,
       setHat(on) { meshes.Hat.visible = !!on; return api; },
       setFirstPerson(on) { fp = !!on; if (!fp) bones.Head.scale.set(1, 1, 1); return api; },
       eyePosition(out) { bones.Head.updateWorldMatrix(true, false); return (out || V()).set(0, .19, .20).applyMatrix4(bones.Head.matrixWorld); },
@@ -499,7 +451,8 @@
         if (opt.curl !== undefined) curl(side, opt.curl, opt.curl);
         return api;
       },
-      setBase(point, pitch) { group.updateMatrixWorld(true); placeBase(point.clone ? point : V(...point), pitch); return api; },
+      // the head turns with the player's real head: up is plus, side to side, and leaning
+      nod(up, side, lean) { bones.Head.rotation.set(-(up || 0) - .10, side || 0, lean || 0, 'YXZ'); return api; },
       update(dt) {
         mixer.update(dt);
         if (fp) bones.Head.scale.set(.001, .001, .001);
@@ -508,7 +461,7 @@
       bindPose() { mixer.stopAllAction(); current = null; skeleton.pose(); return api; },
       dispose() { mixer.stopAllAction(); for (const k in meshes) { const g = meshes[k].geometry; g.index = null; g.attributes = k === 'Details' ? { color: g.attributes.color } : {}; g.dispose(); mats[k].dispose(); } faceTex.dispose(); skeleton.dispose(); for (const k in stuff) stuff[k].geometry.dispose(); }      // the other monkeys still use the shared parts
     };
-    setFur(options.fur || '#a86c3e'); setTrim(options.trim || '#f0453a');
+    setFur(options.fur || '#a86c3e'); 
     if (options.face) setFace(options.face);
     if (options.play !== null) play(options.play || 'Idle', 0);
     return api;

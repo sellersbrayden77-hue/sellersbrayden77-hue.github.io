@@ -55,6 +55,7 @@
   }
 
   /* ---------- the skins ---------- */
+  window.HOUSE_KIT = { walls, inside, cosy, flatRoof, sideWindows, blocks, banana, rod, X, Z, H, DH };      // for skins in other files (cyborg.js)
   window.HOUSES = [
     { id: 'shack', name: 'Wood Shack', cost: 0, gable: true, build(m, g) {
         const o = { wall: '#a8764a', inside: '#d9b98e', trim: '#e6c794', ceil: '#b98a5c', rug: ['#b8452f', '#e8b04a'] }; walls(m, o); inside(m, g, o); cosy(m, g, o); boards(m, '#7d5230', .055, .78); sideWindows(m, g, '#ffd68a', o.trim); gable(m, ['#7a4a2c', '#8a5836', '#69401f', '#94623e'], '#a8764a', { ridge: '#5f3a1e', edge: '#e6c794' });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Monkey Mines</title>
-<meta name="claude:search" content="Monkey Mines, a funny 3D game by Banana Stick Games, made for VR headsets. You are an ant-sized monkey who sneaks into five huge maps, chases 91 little pets that run away, and carries them home to your own house. Better pets are rarer, faster and heavier. Buy more stands and better bags, find or buy golden bananas for base skins. Ten monsters with their own tricks that you can not hit, only dodge. Has a pet index with real chances, rag doll hits, a rare knife, a VR menu, AI monkeys, host codes and saving.">
+<meta name="claude:search" content="Monkey Mines, a funny 3D game by Banana Stick Games, made for VR headsets. You are an ant-sized monkey who sneaks into six huge maps (one is a Christmas snow globe), chases 105 little pets that run away, and carries them home to your own house. Better pets are rarer, faster and heavier. Buy more stands and better bags, find or buy golden bananas for base skins. Twelve monsters with their own tricks that you can not hit, only dodge. Has public servers that join you with other players, voice chat, trading and gifts, a pet index with real chances, rag doll hits, a rare knife, plungers to climb walls, Christmas gadgets, a VR menu and saving.">
 <meta name="theme-color" content="#232c52">
 <meta name="description" content="Sneak in, catch a tiny pet and get it home. Made for VR.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -62,11 +62,11 @@ body.playing #title{display:none}
 <div id="box">
 <button class="go big" id="govr" disabled>Play in VR</button>
 <p id="vrnote">Looking for a VR headset...</p>
-<div class="two"><button class="go big" id="go">Try it on this screen</button><button class="go big" id="pals">Play with friends</button></div>
+<div class="two"><button class="go big" id="go">Try it on this screen</button><button class="go big" id="pals">Players and codes</button></div>
 <label for="nm" style="display:block;margin-top:14px"><b>Your name</b></label><input id="nm" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Monkey">
 <b>Pick your face</b><div id="faces"></div>
 <div class="vol"><label for="vs">Sounds</label><input id="vs" type="range" min="0" max="100"><label for="vm">Music</label><input id="vm" type="range" min="0" max="100"></div>
-<div class="row"><button id="al" hidden>Album</button><button id="mt" aria-pressed="false">Mute all</button><button id="lk">Looks: Auto</button><button id="sv">Save code</button><button id="nw">Start over</button></div>
+<div class="row"><button id="al" hidden>Album</button><button id="mt" aria-pressed="false">Mute all</button><button id="vc" aria-pressed="false">Voice chat: Off</button><button id="lk">Looks: Auto</button><button id="sv">Save code</button><button id="nw">Start over</button></div>
 <div id="codebox" hidden><label for="code">Copy this code to keep your game, or paste an old one.</label><textarea id="code" spellcheck="false"></textarea><div class="row" style="margin-top:6px"><button id="cp">Copy</button><button id="ld">Load code</button></div></div>
 <p id="note" role="status" style="margin:10px 0 0;font-size:14px"></p>
 <p id="legal"><a href="privacy.html">Privacy</a> <a href="LICENSES.txt">Licences</a></p>
@@ -81,7 +81,7 @@ body.playing #title{display:none}
 #clocks{position:absolute;right:16px;top:70px;font-size:15px;line-height:1.5;text-align:right;padding:4px 13px}#clocks b{display:inline-block;min-width:42px;font-size:18px}#mapt{color:#1b6fd0}#cz{display:inline-block;border-radius:9px;padding:0 7px;margin-right:-7px}
 #alarm{position:absolute;inset:0;visibility:hidden;contain:strict}#alarm.on{visibility:visible}#alarm::before,#alarm::after{content:'';position:absolute;inset:0;will-change:opacity;background:radial-gradient(ellipse at center,transparent 62%,#ff2a1ab8 100%)}#alarm::after{background:radial-gradient(ellipse at center,transparent 62%,#4a7dffb8 100%);opacity:0}#alarm.on::before{animation:woo .5s steps(1) infinite}#alarm.on::after{animation:woo .5s steps(1) -.25s infinite}@keyframes woo{0%{opacity:.55}50%{opacity:0}}
 #flash{position:absolute;inset:0;opacity:0;background:#fff3b0;contain:strict;will-change:opacity}
-#lb{width:186px;background:#1c1210b8;border:3px solid var(--ink);border-radius:14px;padding:5px 9px;font-size:14px;line-height:1.5;color:#f3e6d2;contain:layout paint}#lb div{display:flex;justify-content:space-between;gap:8px}#lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lb b{color:#9dff8f}#lb .me{color:var(--sun)}#lb:empty{display:none}
+#lb{width:186px;background:#1c1210b8;border:3px solid var(--ink);border-radius:14px;padding:5px 9px;font-size:14px;line-height:1.5;color:#f3e6d2;contain:layout paint}#lb div{display:flex;justify-content:space-between;gap:8px}#lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lb b{color:#9dff8f}#lb .me{color:var(--sun)}#lb:empty,#mic:empty{display:none}#mic{font-size:14px}
 #cash,#bag,#clocks,#goalbox,#prompt{contain:layout paint}
 #tools{position:absolute;right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}#tools button{min-height:44px;padding:4px 13px;background:var(--paper);border:4px solid var(--ink);border-radius:14px;font-size:15px}
 #mute[aria-pressed=true],#mt[aria-pressed=true]{background:var(--red)!important;color:#fff}
@@ -90,7 +90,7 @@ body.playing #title{display:none}
 #banner{position:absolute;left:50%;top:25%;transform:translate(-50%,-12px);opacity:0;transition:.2s;margin:0;width:max-content;max-width:min(90vw,570px);padding:10px 24px;background:var(--sun);border:5px solid var(--ink);border-radius:20px;font-size:clamp(20px,3.1vw,31px);line-height:1.15;text-align:center;text-wrap:balance;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;letter-spacing:.02em}#banner.show{opacity:1;transform:translate(-50%,0)}
 #keys{position:absolute;left:12px;right:12px;bottom:12px;margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:15px}#keys span{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 #stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;background:#fffdf566;border:4px solid var(--ink);display:none}#stick.show{display:block}#nub{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:var(--sun);border:4px solid var(--ink)}
-.tap{position:absolute;right:22px;width:96px;height:96px;border-radius:50%;border:5px solid var(--ink);color:#fff;font-size:21px;pointer-events:auto;touch-action:none;display:none}#jump{bottom:30px;background:var(--red)}#use{bottom:140px;background:var(--green)}.small{width:78px;height:78px;font-size:17px;right:130px}#hit{bottom:76px;background:#c98a00}
+.tap{position:absolute;right:22px;width:96px;height:96px;border-radius:50%;border:5px solid var(--ink);color:#fff;font-size:21px;pointer-events:auto;touch-action:none;display:none}#jump{bottom:30px;background:var(--red)}#use{bottom:140px;background:var(--green)}.small{width:78px;height:78px;font-size:17px;right:130px}#hit{bottom:76px;background:#c98a00}#toyb{bottom:166px;background:#d8434a}.tap[hidden]{display:none!important}
 @media(pointer:coarse){.tap{display:block}#keys{display:none}}
 @media(max-width:820px){#goalbox{top:auto;bottom:16px;left:16px;right:222px;transform:none;max-width:none;font-size:14px}#tools button{font-size:14px;padding:3px 9px}#keys,#lb{display:none}#clocks{font-size:13px}}
 @media(max-height:460px){#lb{display:none}#goalbox{left:50%;right:auto;top:auto;bottom:10px;transform:translateX(-50%);max-width:300px;font-size:14px}#banner{top:72px;max-width:360px;font-size:19px;padding:7px 16px;border-width:4px}}
@@ -107,15 +107,15 @@ body.cambig #dot,body.cambig #prompt,body.cambig #keys,body.cambig #side,body.ca
 </style>
 <div id="hud">
 <div id="alarm"></div><div id="flash"></div><div id="side"><div id="cash" class="tag big"><div id="money">$0</div><span id="rate" style="font-size:17px">$0/s</span><span id="gb">0 golden bananas</span><span id="saved"></span></div>
-<div id="bag" class="tag">Carrying: <span id="count">0 of 1</span><br>Index <span id="found">0/91</span></div>
-<div id="lb" aria-hidden="true"></div></div>
+<div id="bag" class="tag">Carrying: <span id="count">0 of 1</span><br>Index <span id="found">0/105</span></div>
+<div id="lb" aria-hidden="true"></div><div id="mic" class="tag"></div></div>
 <div id="goalbox" class="tag"><span id="goal"></span></div>
 <div id="tools"><button id="pl">Players</button><button id="ib">Index</button><button id="opt">Settings</button><button id="camb">Camera</button><button id="mute" aria-pressed="false">Mute all</button><button id="menu">Title</button></div>
 <div id="clocks" class="tag">New map in <b id="mapt" class="big">5:00</b><br><span id="cz"></span></div>
 <div id="mc" hidden><div id="mcv"><i id="mcl">REC</i></div><div class="mcr"><button id="mcm">SELFIE</button><button id="mcf" title="Turn the camera around (T)">Turn</button><button id="mc1" aria-label="Closer">-</button><button id="mc2" aria-label="Further away">+</button></div><div class="mcr"><button id="mcp" class="g" title="P">Photo</button><button id="mcr" class="r" title="R">Video</button><button id="mcb" title="B">Big</button><button id="mca">Album</button><button id="mcx" aria-label="Close the camera">X</button></div></div>
 <div id="dot"></div><div id="prompt" class="big"></div><p id="banner" class="big" role="status"></p>
-<p id="keys"><span>WASD: move</span><span>Mouse: look</span><span>Click: grab or hit</span><span>Shift: run</span><span>Space: jump</span><span>I: index</span><span>M: menu</span><span>L: players</span><span>V: see yourself</span><span>C: camera</span><span>N: mute</span><span>Esc: free mouse</span></p>
-<div id="stick"><div id="nub"></div></div><button class="tap big" id="use">Grab</button><button class="tap big" id="jump">Jump</button><button class="tap big small" id="hit">Hit</button>
+<p id="keys"><span>WASD: move</span><span>Mouse: look</span><span>Click: grab or hit</span><span>Shift: run</span><span>Space: jump</span><span>I: index</span><span>M: menu</span><span>L: players</span><span>V: see yourself</span><span>C: camera</span><span>N: mute</span><span>Y: microphone</span><span>Esc: free mouse</span></p>
+<div id="stick"><div id="nub"></div></div><button class="tap big" id="use">Grab</button><button class="tap big" id="jump">Jump</button><button class="tap big small" id="hit">Hit</button><button class="tap big small" id="toyb" hidden>Toy</button>
 </div>
 <style>
 #crew{position:fixed;inset:0;z-index:5;background:#1c1210e0;overflow-y:auto;padding:clamp(10px,3vh,32px) 12px;display:grid;place-items:center}
@@ -129,11 +129,10 @@ body.cambig #dot,body.cambig #prompt,body.cambig #keys,body.cambig #side,body.ca
 </style>
 <div id="crew" hidden role="dialog" aria-labelledby="crewt"><div id="crewin"><header><h2 class="big" id="crewt">Leaderboard</h2><button id="crewx" class="big">Close</button></header>
 <table id="ranks"><thead><tr><th>#</th><th>Player</th><th>Money made</th><th>Pets</th><th>Bonks</th></tr></thead><tbody></tbody></table>
-<div id="room"><div id="hostb"><b>Start a game for friends</b><button id="hb" class="big">Host a game</button></div><div id="joinb"><label for="jc"><b>Join a friend</b></label><input id="jc" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE"><button id="jb" class="big">Join</button></div><div id="inb" hidden><b id="int">Host code</b><div id="cd" class="big"></div><div style="margin-top:8px"><button id="cc" class="big">Copy</button> <button id="lv" class="big">Leave</button></div></div></div>
+<div id="room"><div id="pubb"><b>Play with everybody</b><button id="pb" class="big">Public server</button> <button id="ab" class="big">Alone</button></div><div id="hostb"><b>Only for friends</b><button id="hb" class="big">Make a room</button></div><div id="joinb"><label for="jc"><b>Join a friend</b></label><input id="jc" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE"><button id="jb" class="big">Join</button></div><div id="inb" hidden><b id="int">Host code</b><div id="cd" class="big"></div><div style="margin-top:8px"><button id="cc" class="big">Copy</button> <button id="lv" class="big">Leave</button></div></div></div>
 <p id="st" role="status"></p><div id="runs" hidden><b>Best runs on this device</b><ol></ol></div></div></div>
 <div id="album" hidden role="dialog" aria-labelledby="albumt"><header><h2 class="big" id="albumt">Album</h2><button id="albumx" class="big">Close</button></header><p>Photos and videos are saved to your device by themselves. On a Quest they are in the Files app, under Downloads. Is one missing? Save it here before you close the game. The album is empty again next time.</p><p id="noshots">Nothing here yet. Turn on the camera and press P for a photo or R for a video.</p><div id="shots"></div></div>
 <div id="dex" hidden><header><h2 class="big">Index</h2><span id="dexn"></span><button id="dexx" class="big">Close</button></header><div id="cards"></div></div>
-<script>window.MINES_BOTS = true; /* true: AI monkeys fill the free slots. false: slots stay empty for real players */</script>
 <!--LIBS-->
 <script src="three.min.js"></script>
 <script src="sculpt.js"></script>
@@ -148,6 +147,8 @@ body.cambig #dot,body.cambig #prompt,body.cambig #keys,body.cambig #side,body.ca
 <script src="critters.js"></script>
 <script src="moves.js"></script>
 <script src="pets2.js"></script>
+<script src="pets3.js"></script>
+<script src="gadgets.js"></script>
 <script src="bags.js"></script>
 <script src="house.js"></script>
 <script src="gold.js"></script>
@@ -159,10 +160,14 @@ body.cambig #dot,body.cambig #prompt,body.cambig #keys,body.cambig #side,body.ca
 <script src="nest.js"></script>
 <script src="monsters.js"></script>
 <script src="npcs.js"></script>
+<script src="rooms.js"></script>
 <script src="hub.js"></script>
+<script src="cyborg.js"></script>
 <script src="tricks.js"></script>
-<script src="rounds.js"></script>
+<script src="rounds.js"></script><script src="xmas.js"></script>
 <script src="peerjs.js"></script>
+<script src="voice.js"></script>
+<script src="trade.js"></script>
 <script src="crew.js"></script>
 <script src="memes.js"></script>
 <script src="mines.js"></script>
@@ -181,14 +186,14 @@ choose(pick);
 const crew = game.crew; let myName = old.name || ''; try { myName = myName || localStorage.getItem('monkey-mines-name') || ''; } catch (e) { } if (!myName) myName = 'Monkey ' + Math.floor(100 + Math.random() * 900); $('nm').value = myName; crew.name(myName); $('nm').oninput = () => { crew.name($('nm').value); }; $('nm').onchange = () => game.keep();
 const row = (cells, cls) => { const tr = document.createElement('tr'); if (cls) tr.className = cls; for (const c of cells) { const td = document.createElement('td'); td.append(...[].concat(c)); tr.append(td); } return tr; }, tag = (t) => { const i = document.createElement('i'); i.textContent = t; return i; }, money = (v) => { const n = Math.floor(v); return '$' + (n < 1e4 ? String(n) : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)); };
 crew.onChange((net, list) => {
-  if ($('crew').hidden) return; const body = $('ranks').tBodies[0]; body.textContent = ''; for (let i = 0; i < crew.slots; i++) { const a = list[i]; body.append(a ? row([String(i + 1), a.bot ? [a.name, tag('AI')] : a.me ? [a.name, tag('you')] : a.name, money(a.cash), String(a.pets), String(a.bonks)], a.me ? 'me' : '') : row([String(i + 1), 'Empty slot', '', '', ''], 'no')); }
-  $('hostb').hidden = $('joinb').hidden = net.on; $('inb').hidden = !net.on; $('int').textContent = net.host ? 'Your host code. Friends type this in' : 'You are in this game'; $('cd').textContent = net.code; $('hb').disabled = $('jb').disabled = net.busy; $('st').textContent = net.status;
+  if ($('crew').hidden) return; const body = $('ranks').tBodies[0]; body.textContent = ''; for (let i = 0; i < crew.slots; i++) { const a = list[i]; body.append(a ? row([String(i + 1), a.me ? [a.name, tag('you')] : a.name, money(a.cash), String(a.pets), String(a.bonks)], a.me ? 'me' : '') : row([String(i + 1), 'Empty slot', '', '', ''], 'no')); }
+  $('pubb').hidden = $('hostb').hidden = $('joinb').hidden = net.on; $('inb').hidden = !net.on; $('cc').hidden = net.pub; $('int').textContent = net.pub ? 'Other monkeys join by themselves' : net.host ? 'Your room code. Friends type this in' : 'You are in this room'; $('cd').textContent = net.pub ? 'PUBLIC ' + (net.n + 1) : net.code; $('pb').disabled = $('hb').disabled = $('jb').disabled = net.busy; $('st').textContent = net.status;
   const best = crew.bests(), ol = $('runs').lastElementChild; $('runs').hidden = !best.length; ol.textContent = ''; for (const b of best) { const li = document.createElement('li'); li.textContent = b.n + ': ' + money(b.c) + ', ' + b.p + (b.p === 1 ? ' pet' : ' pets'); ol.append(li); }
 });
 crew.onJoin(() => { crew.show(false); if (!document.body.classList.contains('playing')) game.play(); });
-$('pals').onclick = $('pl').onclick = () => crew.show(true); $('crewx').onclick = () => crew.show(false); $('hb').onclick = () => crew.host(); $('jb').onclick = () => crew.join($('jc').value); $('jc').onkeydown = (e) => { if (e.key === 'Enter') crew.join($('jc').value); }; $('lv').onclick = () => crew.leave(); $('crew').addEventListener('keydown', (e) => { if (e.key === 'Escape') crew.show(false); });
+$('pals').onclick = $('pl').onclick = () => crew.show(true); $('crewx').onclick = () => crew.show(false); $('hb').onclick = () => crew.host(); $('pb').onclick = () => crew.pub(); $('ab').onclick = () => crew.leave(); $('jb').onclick = () => crew.join($('jc').value); $('jc').onkeydown = (e) => { if (e.key === 'Enter') crew.join($('jc').value); }; $('lv').onclick = () => crew.leave(); $('crew').addEventListener('keydown', (e) => { if (e.key === 'Escape') crew.show(false); });
 $('cc').onclick = () => { const no = () => { $('st').textContent = 'Read the code out loud instead: ' + $('cd').textContent; }; navigator.clipboard ? navigator.clipboard.writeText($('cd').textContent).then(() => { $('st').textContent = 'Copied!'; }, no) : no(); };
-const note = (t) => { $('note').textContent = t; }, hello = () => { const s = game.saved(); note(!s.ok ? 'This page can not save here. Copy your save code before you leave.' : s.at ? 'Your saved game: ' + s.money + ', ' + s.pets + (s.pets === 1 ? ' pet, ' : ' pets, ') + s.found + ' of ' + s.total + ' found. It saves by itself.' : 'Your game saves by itself.'); }; hello();
+const note = (t) => { $('note').textContent = t; }, talks = () => { const on = crew.talk().on; $('vc').textContent = 'Voice chat: ' + (on ? 'On' : 'Off'); $('vc').setAttribute('aria-pressed', String(on)); return on; }, hello = () => { talks(); const s = game.saved(); note(!s.ok ? 'This page can not save here. Copy your save code before you leave.' : s.at ? 'Your saved game: ' + s.money + ', ' + s.pets + (s.pets === 1 ? ' pet, ' : ' pets, ') + s.found + ' of ' + s.total + ' found. It saves by itself.' : 'Your game saves by itself.'); }; hello();
 const sliders = () => { for (const [id, fn] of [['vs', 'volume'], ['vm', 'music']]) { $(id).value = Math.round(game[fn]() * 100); $(id).oninput = () => game[fn]($(id).value / 100); } }; sliders();
 $('go').onclick = () => game.play(); $('menu').onclick = () => { game.menu(); sliders(); hello(); $('go').focus(); }; $('opt').onclick = () => { game.options(); $('view').focus(); }; $('mute').onclick = () => { game.mute(); $('view').focus(); }; $('mt').onclick = () => game.mute(); $('camb').onclick = () => { game.camera(); $('view').focus(); }; $('al').onclick = () => game.album(); game.onAlbum((n) => { $('al').hidden = !n; $('al').textContent = 'Album (' + n + ')'; }); game.onMute((off) => { for (const id of ['mute', 'mt']) { $(id).textContent = off ? 'Muted' : 'Mute all'; $(id).setAttribute('aria-pressed', String(off)); } });
 const whyNot = (e) => e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'Your headset asked if this page may use VR. Press Play in VR again and choose Allow.' : 'VR would not start here (' + e.message + '). Close other VR apps, load this page again and press Play in VR.';
@@ -196,11 +201,12 @@ $('view').addEventListener('webglcontextlost', () => { document.body.classList.r
 if (GOGGLES) game.onLeave(() => { const c = document.querySelector('canvas'); if ($('title').compareDocumentPosition(c) & 4) document.body.prepend(c); $('menu').onclick(); $('govr').focus(); });      // out of VR on a headset: back to the page with the big Play in VR button
 $('govr').onclick = async () => { try { await game.playVR(); } catch (e) { note(whyNot(e)); } };
 const noVR = window.self !== window.top ? 'VR is blocked inside this page, but you can try the game on this screen. For VR the game needs its own web address: open that in the browser of your headset.' : 'No VR headset found here. This game is made for VR: open this same link in the browser of your headset (like a Meta Quest) and press Play in VR.';
-if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { vrOK = ok; $('govr').disabled = !ok; $('vrnote').textContent = ok ? 'Headset ready! Left thumbstick: walk (press it: run). Or push yourself off the floor with both hands. A: jump. Squeeze: grab. Swing the stick at other monkeys. Right thumbstick: turn. X: menu and settings.' : noVR; }).catch(() => { $('vrnote').textContent = noVR; }); else $('vrnote').textContent = noVR;
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { vrOK = ok; $('govr').disabled = !ok; $('vrnote').textContent = ok ? 'Headset ready! Left thumbstick: walk (press it: run). Or push yourself off the floor with both hands. A: jump. Squeeze: grab. Swing the stick at monkeys and pets. Right thumbstick: turn. X: menu and settings. Y: microphone.' : noVR; }).catch(() => { $('vrnote').textContent = noVR; }); else $('vrnote').textContent = noVR;
 const LOOKS = { '-1': 'Auto', 3: 'Best', 2: 'Good', 1: 'Simple', 0: 'Potato' }, setLooks = (n) => { $('lk').textContent = 'Looks: ' + LOOKS[game.looks(n)]; try { localStorage.setItem('monkey-mines-looks', n); } catch (e) { } }; { let n = -1; try { n = parseInt(localStorage.getItem('monkey-mines-looks') ?? '-1'); } catch (e) { } if (n >= 0 && n <= 3) setLooks(n); } $('lk').onclick = () => { const n = game.looks(); setLooks(n < 0 ? 3 : n - 1); }; $('ib').onclick = () => game.index(true); $('dexx').onclick = () => game.index(false);
 $('sv').onclick = () => { $('codebox').hidden = false; $('code').value = game.code(); $('code').select(); };
 $('cp').onclick = () => { $('code').select(); const ok = () => note('Copied! Keep it somewhere safe.'), hand = () => note('Press Ctrl+C to copy the code.'); navigator.clipboard ? navigator.clipboard.writeText($('code').value).then(ok, hand) : hand(); };
 $('ld').onclick = () => note(game.loadCode($('code').value) ? 'Loaded! Press Play.' : 'That code does not work. Check that you pasted all of it.');
+let vsure = 0; $('vc').onclick = async () => { const on = crew.talk().on; if (!on && Date.now() - vsure > 15000) { vsure = Date.now(); note('Real people will hear you, and you will hear them. Under 13? Ask a parent first. Never tell anybody your real name, school, address or passwords. Press Voice chat again to turn it on.'); return; } vsure = 0; await crew.voice(); note(talks() ? 'Voice chat is on. In the game, Y turns your microphone off and on.' : crew.talk().why || 'Voice chat is off.'); };
 let sure = 0; $('nw').onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); note('Press Start over again to erase your game.'); return; } sure = 0; game.reset(); hello(); };
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

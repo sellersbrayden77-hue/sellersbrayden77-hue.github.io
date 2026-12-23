@@ -10,7 +10,7 @@
     });
     // f = 1: normal. f = -1: gravity is flipped, the ceiling is the floor now. UP is always where his head points
     let f = 1; const UP = V(0, 1, 0), LID = { distance: 0, normal: V(0, -1, 0), surface: null };
-    const steep = (h) => h && h.normal.y * f < .5 && h.normal.y * f > -.55 && !(h.surface && h.surface.noClimb), say = (e) => me.events.push(e), p0 = V(), probe = V(), goal = V(), flat = V(), side = V();
+    const steep = (h) => h && h.normal.y * f < .5 && h.normal.y * f > -.55 && !(h.surface && h.surface.noClimb && !me.plunger), say = (e) => me.events.push(e), p0 = V(), probe = V(), goal = V(), flat = V(), side = V();
     me.teleport = (p) => { me.position.copy(p); me.velocity.set(0, 0, 0); me.climbT = 0; me.hands.forEach(h => { h.at.copy(p); h.k = 1; }); };
 
     // put a hand on whatever is in reach
@@ -47,7 +47,7 @@
       } else if (g) {
         /* ---- on the floor: glide along it instead of bouncing ---- */
         const hard = -v.y * f; if (!me.grounded) { if (me.fall > .28) say('land'); me.normal.copy(g.normal); } me.grounded = true; me.surface = g.surface; me.normal.lerp(g.normal, ease(14, dt)).normalize(); me.coyote = .12; me.left = me.airJumps; me.fall = 0;
-        goal.copy(dir).multiplyScalar(speed); const k = ease(me.ice > 0 ? power > .08 ? 1.9 : .5 : power > .08 ? 13 : 10, dt); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; v.y = 0; p.x += v.x * dt; p.z += v.z * dt;
+        goal.copy(dir).multiplyScalar(speed); const k = ease((me.ice > 0 || g.surface && g.surface.ice) ? power > .08 ? 1.9 : .5 : power > .08 ? 13 : 10, dt); v.x += (goal.x - v.x) * k; v.z += (goal.z - v.z) * k; v.y = 0; p.x += v.x * dt; p.z += v.z * dt;
         const slope = clamp(-(v.x * me.normal.x + v.z * me.normal.z) / Math.max(.45, me.normal.y * f) * f, -9, 9); p.y += slope * dt + (top - p.y) * ease(15, dt);
         if (g.surface && g.surface.bounce) { v.y = g.surface.bounce * f; me.grounded = false; p.y += .05 * f; say('boing'); } else if (me.bounce && hard > 4.2) { v.y = Math.min(10.5, hard * .72) * f; me.grounded = false; me.coyote = 0; p.y += .05 * f; say('boing'); }
       } else {

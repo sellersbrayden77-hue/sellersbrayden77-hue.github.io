@@ -5,7 +5,7 @@
 
   /* ================= the garden above, where you are ant sized ================= */
   window.buildGarden = function (scene, W, K) {
-    const { board, words, card, BASES, MAT, show } = K, hub = new THREE.Group(), hills = [0, 1, 2, 3, 4].map(() => new THREE.Group()); scene.add(hub); hub.add(...hills); let GR = { step: 'grass' }; const M = new Mesher(), G = new Mesher(), DK = new Mesher(), no = { noClimb: true }; DK.lite = true; M.lite = G.lite = true;
+    const { board, words, card, BASES, MAT, show } = K, hub = new THREE.Group(), hills = [0, 1, 2, 3, 4, 5].map(() => new THREE.Group()); scene.add(hub); hub.add(...hills); let GR = { step: 'grass' }; const M = new Mesher(), G = new Mesher(), DK = new Mesher(), no = { noClimb: true }; DK.lite = true; M.lite = G.lite = true;
     const solid = (x, y, z, w, h, d, s) => W.box(V(x, y, z), V(w / 2, h / 2, d / 2), null, s || { step: 'wood' }), drum = (x, z, r, h, col, y) => { M.add('tube', col, x, (y || 0) + h / 2, z, r, h, r, 0, 0, 0, .05); W.cylinder(V(x, (y || 0) + h / 2, z), r, h / 2, { step: 'wood' }); };
     solid(0, -1, 13, 54, 2, 46, GR);
     const pathAt = (x, z) => { let d = Math.abs(x + Math.sin(z * .35) * .35) - 4.1; for (const b of BASES) if (Math.abs(x) < 9.2) d = Math.min(d, Math.abs(z - b.z + Math.sin(x * .6) * .2) - 1.7); d = Math.min(d, Math.max(Math.abs(x + 13.2) - 7.2, Math.abs(z - 28.4) - 1.6), Math.max(Math.abs(x + 5) - 6, Math.abs(z - 28.2) - 1.3)); return d; };

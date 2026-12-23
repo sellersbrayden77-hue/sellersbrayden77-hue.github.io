@@ -68,7 +68,7 @@
         h.o.g.position.copy(h.p); h.o.g.rotation.y = h.a; h.o.pose(K.t + h.id, dt, 4.8, 'hunt', false, 0);
       }, end(h) { h.o.g.visible = false; K.at('poof', h.p, .8, 30); K.puff(tmp.copy(h.p).setY(h.p.y + 1.1), 14, '#c7c0cf'); } }
     };
-    let pool = null; const fakes = () => { if (!pool) pool = [0, 1].map(() => { const o = MONSTERS2.bedroom.make(MAT); o.g.visible = false; scene.add(o.g); return o; }); return pool; };
+    if (window.MORE_TRICKS) Object.assign(KIND, MORE_TRICKS({ K, geo, once, put, mesh, floor, victims, feet, closest, mine, tell })); let pool = null; const fakes = () => { if (!pool) pool = [0, 1].map(() => { const o = MONSTERS2.bedroom.make(MAT); o.g.visible = false; scene.add(o.g); return o; }); return pool; };
     let nextId = 1; const gone = (h) => { const k = KIND[h.k]; if (k.end) k.end(h); for (const m of [h.m, h.b, h.g]) if (m) scene.remove(m); };
     function add(k, p, d, n, quiet) { if (!KIND[k]) return; const same = list.filter(h => h.k === k); if (same.length >= 9) { gone(same[0]); list.splice(list.indexOf(same[0]), 1); } const h = { id: nextId++, k, p: p.clone(), d: d ? d.clone() : V(0, 0, 1), n: n || 0, t: 0, life: KIND[k].life }; list.push(h); KIND[k].start(h); if (!quiet) K.cast({ t: 'tk', k, p: p.toArray().map(v => Math.round(v * 100) / 100), d: d ? d.toArray().map(v => Math.round(v * 100) / 100) : 0, n: n || 0 }); return h; }
 
