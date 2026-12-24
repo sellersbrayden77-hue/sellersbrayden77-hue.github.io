@@ -1,10 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "io.github.sellersbrayden77_hue.monkeymines",
-      "sha256_cert_fingerprints": ["03:33:1B:4F:78:76:F7:89:AE:03:DB:76:F2:23:8B:A1:30:B2:82:83:A2:A7:3B:B8:C1:81:96:EE:6F:66:B9:8F"]
-    }
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.sellersbrayden77_hue.monkeymines",
+    "sha256_cert_fingerprints": ["CA:1F:96:3E:3C:4A:58:1B:FD:E0:10:65:7B:9B:30:03:A6:2E:71:08:B6:77:7B:68:80:38:87:AB:0E:3F:8C:D5"]
   }
-]
+}]
