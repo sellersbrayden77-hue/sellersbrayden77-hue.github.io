@@ -1,6 +1,17 @@
 /* EVERYBODY ELSE: real players on public servers and in private rooms. There are no computer monkeys.
    One player of a server runs the monsters and pets, the others see the same game. When that player leaves, the next one takes over.
    Players are connected straight to each other with PeerJS (MIT). Its free matchmaker is only used to find each other. */
+/* HOW OLD IS THE PLAYER? The app from the Meta store opens the game with ?app=meta and asks Meta every time it starts.
+   Children (and players Meta knows no age of) get no public servers and no voice chat. Alone and rooms with a code still work.
+   The answer is only kept while the game runs. In a normal browser nobody can be asked, so nothing changes there. */
+window.AGE = (() => {
+  const app = new URLSearchParams(location.search).get('app') === 'meta', age = { app, kind: app ? 'wait' : 'web', open: () => age.kind === 'web' || age.kind === 'teen' || age.kind === 'adult' };
+  // Meta answers 0 = unknown, 1 = child, 2 = teen, 3 = adult. Everything else counts as unknown
+  const read = (r) => { if (r && typeof r === 'object') r = r.ageCategory !== undefined ? r.ageCategory : r.userAgeCategory; const s = String(r).toUpperCase(); return { 1: 'child', 2: 'teen', 3: 'adult', CH: 'child', CHILD: 'child', TN: 'teen', TEEN: 'teen', AD: 'adult', ADULT: 'adult' }[s] || 'unknown'; };
+  const ask = async () => { const s = await window.getDigitalGoodsService('https://quest.meta.com/billing'); return read(await s.getUserAccountAgeCategory()); };
+  age.ready = !app ? Promise.resolve() : Promise.race([ask(), new Promise((ok) => setTimeout(() => ok('unknown'), 10000))]).catch((e) => { console.warn('age check:', e); return 'unknown'; }).then((k) => { age.kind = k; });
+  return age;
+})();
 (function () {
   'use strict';
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), any = (a) => a[Math.floor(Math.random() * a.length)], rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100, num = (v, a, b) => (v = +v, isFinite(v) ? clamp(v, a, b) : (a + b) / 2);
@@ -71,7 +82,8 @@
     const best = (l) => l.filter(r => r.free > 0).sort((a, b) => b.players - a.players || a.n - b.n)[0];
     // first = a server to try before the others, bad = servers whose name is taken but nobody answers
     function pub(first, bad) {
-      if (missing()) return; bad = bad || new Set(); const my = die(); net.want = 'pub'; busy('Looking for other monkeys...'); const p = newPeer(), off = (e) => { if (my !== gen || net.on) return; clearTimeout(slow); die(); net.want = 'pub'; say(trouble(e) + ' You play alone until it works.'); again = setTimeout(() => { if (net.want === 'pub' && !net.on) pub(); }, 45000); }, slow = setTimeout(() => off({ type: 'network' }), 15000);
+      if (missing()) return; if (!AGE.open()) { const g = die(); net.want = ''; if (AGE.kind !== 'wait') return say('Public servers are for players of 13 and older. You can play alone or with a code.'); busy('One moment...'); AGE.ready.then(() => { if (g === gen) pub(first, bad); }); return; }
+      bad = bad || new Set(); const my = die(); net.want = 'pub'; busy('Looking for other monkeys...'); const p = newPeer(), off = (e) => { if (my !== gen || net.on) return; clearTimeout(slow); die(); net.want = 'pub'; say(trouble(e) + ' You play alone until it works.'); again = setTimeout(() => { if (net.want === 'pub' && !net.on) pub(); }, 45000); }, slow = setTimeout(() => off({ type: 'network' }), 15000);
       p.on('error', (e) => { if (e.type !== 'peer-unavailable') off(e); });
       p.on('open', () => {
         if (my !== gen) return; clearTimeout(slow); let at = first >= 0 ? Math.floor(first / LOOK) * LOOK : 0; const round = () => askRooms(p, my, at, (rooms, close) => {

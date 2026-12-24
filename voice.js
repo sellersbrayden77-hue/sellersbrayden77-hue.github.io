@@ -9,7 +9,7 @@
     // 0 = off, 1 = listens (his microphone is muted), 2 = on, 3 = is talking right now. The others see this
     v.flag = () => !v.on ? 0 : !mic || !v.open || K.muted() ? 1 : v.talking ? 3 : 2;
     v.turn = async (on) => {
-      if (!on) { v.on = false; quiet(); if (mic) mic.getTracks().forEach(t => t.stop()); mic = ear = null; v.talking = false; K.changed(); return true; } if (v.waiting) return false; K.start();
+      if (!on) { v.on = false; quiet(); if (mic) mic.getTracks().forEach(t => t.stop()); mic = ear = null; v.talking = false; K.changed(); return true; } if (v.waiting) return false; if (!AGE.open()) { v.waiting = true; K.changed(); await AGE.ready; v.waiting = false; if (!AGE.open()) { v.why = 'Voice chat is for players of 13 and older.'; K.changed(); return false; } } K.start();
       if (!mic) { const G = navigator.mediaDevices && navigator.mediaDevices.getUserMedia; if (!G) { v.why = 'This browser has no voice chat.'; K.changed(); return false; } v.waiting = true; K.changed(); try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); v.why = ''; } catch (e) { v.why = e.name === 'NotFoundError' ? 'No microphone found. You can hear the others.' : 'The microphone is not allowed. You can hear the others.'; } v.waiting = false; if (mic) { ear = K.listen(mic); buf = ear && new Float32Array(ear.fftSize); } }
       v.on = true; v.open = true; if (mic) mic.getAudioTracks().forEach(t => { t.enabled = true; }); K.changed(); return true;
     };
